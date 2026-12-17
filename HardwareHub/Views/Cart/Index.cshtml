@@ -25,6 +25,7 @@
         <h2>@Lang.T("Your cart is empty", "السلة فاضية")</h2>
         <p>@Lang.T("Open a drawer in the catalog and add the parts for your next build.", "افتح أي درج في الكتالوج وضيف قطع مشروعك الجاي.")</p>
         <a class="btn btn-gold" asp-controller="Products" asp-action="Index">@Lang.T("Browse the catalog", "تصفح الكتالوج")</a>
+        <a class="btn btn-line" href="/Cart/List">@Lang.T("Paste a parts list", "الصق قايمة قطع")</a>
     </div>
 
     @if (Model.Items.Any())
@@ -66,7 +67,11 @@
                         </li>
                     }
                 </ul>
-                <a class="tray-more" asp-controller="Products" asp-action="Index">@Lang.T("+ Add more parts", "+ ضيف قطع تانية")</a>
+                <p class="tray-links">
+                    <a class="tray-more" asp-controller="Products" asp-action="Index">@Lang.T("+ Add more parts", "+ ضيف قطع تانية")</a>
+                    <a class="tray-more" href="/Cart/List">@Lang.T("Paste a parts list", "الصق قايمة قطع")</a>
+                    <button type="button" class="tray-more linklike" data-box-open>@Lang.T("See it as a parts box", "شوفها كبوكس قطع")</button>
+                </p>
             </section>
 
             <aside class="summary" aria-label="@Lang.T("Order summary", "ملخص الطلب")">

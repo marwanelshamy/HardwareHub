@@ -1,0 +1,112 @@
+@model List<PartsListMatcher.Line>?
+@{
+    ViewData["Title"] = Lang.T("Paste your parts list", "الصق قايمة القطع");
+    var text = ViewBag.Text as string ?? "";
+    var example = Lang.IsAr
+        ? "٢ اردوينو اونو\n10 مقاومة 10k\nليد احمر ×5\nحساس الترا سونيك\nESP32\nبريد بورد 830"
+        : "2 Arduino Uno\n10 resistor 10k\nred LED x5\nultrasonic sensor\nESP32\nbreadboard 830";
+}
+<div class="wrap page list-page">
+    <div class="list-head">
+        <h1>@Lang.T("Paste your parts list", "الصق قايمة القطع")</h1>
+        <p class="muted">@Lang.T("Got a list from your project, your doctor or a WhatsApp group? Paste it as it is. Arabic or English, one part per line. We find each part and fill your box.",
+                                 "معاك قايمة المشروع أو من الدكتور أو جروب الواتساب؟ الصقها زي ما هي، عربي أو إنجليزي، كل قطعة في سطر. هنلاقي كل قطعة ونملالك البوكس.")</p>
+    </div>
+
+    <div class="list-layout">
+        <form method="post" asp-action="List" class="list-paper-wrap">
+            <label for="list-text" class="sr-only">@Lang.T("Your parts list", "قايمة القطع")</label>
+            <div class="list-paper">
+                <span class="paper-tear" aria-hidden="true"></span>
+                <textarea id="list-text" name="text" rows="11" placeholder="@example" spellcheck="false" required>@text</textarea>
+            </div>
+            <div class="list-actions">
+                <button type="submit" class="btn btn-gold">@Lang.T("Read my list", "اقرا القايمة")</button>
+                @if (string.IsNullOrEmpty(text))
+                {
+                    <button type="button" class="btn btn-line" data-fill-example data-example="@example">@Lang.T("Try an example", "جرّب مثال")</button>
+                }
+            </div>
+        </form>
+
+        <aside class="list-tips" aria-label="@Lang.T("How to write it", "إزاي تكتبها")">
+            <h2>@Lang.T("Write it any way you like", "اكتبها بأي طريقة")</h2>
+            <ul>
+                <li><b>@Lang.T("Quantity first or last", "الكمية في الأول أو الآخر")</b><span class="mono" dir="ltr">5 LED · LED x5 · ٥ ليد</span></li>
+                <li><b>@Lang.T("Values the way shops say them", "القيم زي ما بتتقال في المحل")</b><span class="mono" dir="ltr">10k · 10 كيلو · 100uf · 100 ميكرو</span></li>
+                <li><b>@Lang.T("Shop words work", "كلام المحلات شغال")</b><span>كباستور، ريلاي، موتور، سنسور</span></li>
+                <li><b>@Lang.T("Packs are counted for you", "العبوات بتتحسب لوحدها")</b><span>@Lang.T("50 resistors from 10-piece packs = 5 packs", "50 مقاومة من عبوة 10 = 5 عبوات")</span></li>
+            </ul>
+        </aside>
+    </div>
+
+    @if (Model != null)
+    {
+        var sure = Model.Count(l => l.Sure);
+        var maybe = Model.Count(l => l.Best != null && !l.Sure);
+        var none = Model.Count(l => l.Best == null);
+        <section class="list-result" aria-labelledby="result-title">
+            <div class="result-head">
+                <h2 id="result-title">@Lang.T("What we found", "اللي لقيناه")</h2>
+                <p class="result-tally">
+                    <span class="chip chip-ok">@sure @Lang.T("found", "اتلقت")</span>
+                    @if (maybe > 0) { <span class="chip chip-check">@maybe @Lang.T("to check", "راجعها")</span> }
+                    @if (none > 0) { <span class="chip chip-none">@none @Lang.T("not found", "مش لاقيينها")</span> }
+                </p>
+            </div>
+
+            <form method="post" asp-action="AddList" data-list-result>
+                <ol class="match-list">
+                    @for (var i = 0; i < Model.Count; i++)
+                    {
+                        var line = Model[i];
+                        var state = line.Best == null ? "none" : line.Sure ? "ok" : "check";
+                        <li class="match match-@state">
+                            <div class="match-said">
+                                <span class="match-n mono">@(i + 1)</span>
+                                <span class="match-text" dir="auto">@line.Text</span>
+                            </div>
+                            @if (line.Best == null)
+                            {
+                                <div class="match-part">
+                                    <span class="chip chip-none">@Lang.T("Not found", "مش لاقيينها")</span>
+                                    <a href="/Products?q=@Uri.EscapeDataString(line.Text)">@Lang.T("Search the catalog", "دوّر في الكتالوج")</a>
+                                    <input type="hidden" name="productId" value="0" /><input type="hidden" name="quantity" value="0" />
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="match-part">
+                                    <span class="chip @(line.Sure ? "chip-ok" : "chip-check")">@(line.Sure ? Lang.T("Found", "اتلقت") : Lang.T("Check this", "راجعها"))</span>
+                                    <label class="sr-only" for="pick-@i">@Lang.T($"Part for line {i + 1}", $"القطعة للسطر {i + 1}")</label>
+                                    <select id="pick-@i" name="productId" data-pick>
+                                        @foreach (var c in line.Candidates)
+                                        {
+                                            var pack = PartsListMatcher.PackSizeOf(c.Part.NameEn);
+                                            <option value="@c.Part.Id" data-price="@c.Part.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-pack="@pack" data-stock="@c.Part.Stock">@(Lang.IsAr ? c.Part.NameAr : c.Part.NameEn) · @Lang.Money(c.Part.Price)@(c.Part.Stock <= 0 ? Lang.T(" · out of stock", " · خلصانة") : "")</option>
+                                        }
+                                        <option value="0">@Lang.T("Skip this line", "سيب السطر ده")</option>
+                                    </select>
+                                </div>
+                                <div class="match-qty">
+                                    <label for="qty-@i" class="sr-only">@Lang.T("Quantity", "الكمية")</label>
+                                    <input id="qty-@i" type="number" name="quantity" min="0" max="999" value="@line.Quantity" inputmode="numeric" data-qty />
+                                    <span class="pack-note" data-pack-note data-requested="@line.Requested">
+                                        @if (line.PackSize > 1)
+                                        {
+                                            @Lang.T($"packs of {line.PackSize} (you asked for {line.Requested})", $"عبوة {line.PackSize} (طلبت {line.Requested})")
+                                        }
+                                    </span>
+                                </div>
+                            }
+                        </li>
+                    }
+                </ol>
+                <div class="result-foot">
+                    <p class="result-total">@Lang.T("Estimated total", "الإجمالي التقريبي"): <strong class="mono" data-list-total>—</strong></p>
+                    <button type="submit" class="btn btn-gold" @(sure + maybe == 0 ? "disabled" : "")>@Lang.T("Put them in my box", "حطهم في البوكس")</button>
+                </div>
+            </form>
+        </section>
+    }
+</div>

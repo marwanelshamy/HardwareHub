@@ -1,5 +1,8 @@
 using System.Security.Claims;
+using HardwareHub.Data;
 using HardwareHub.Data.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using HardwareHub.Helpers;
 using HardwareHub.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -10,10 +13,70 @@ namespace HardwareHub.Controllers
     {
         private const string GuestCookieName = "cart_token";
         private readonly ICartService _cartService;
+        private readonly AppDbContext _db;
+        private readonly IMemoryCache _cache;
 
-        public CartController(ICartService cartService)
+        public CartController(ICartService cartService, AppDbContext db, IMemoryCache cache)
         {
             _cartService = cartService;
+            _db = db;
+            _cache = cache;
+        }
+
+        // GET: /Cart/Box  (the parts box drawer's contents)
+        public async Task<IActionResult> Box()
+        {
+            var cart = await _cartService.GetCartAsync(GetUserId(), GetGuestToken());
+            return PartialView("_Box", cart ?? new Cart());
+        }
+
+        // GET: /Cart/List  (paste a parts list; ?l= pre-fills it, e.g. from a shared WhatsApp link)
+        [HttpGet]
+        public IActionResult List(string? l)
+        {
+            ViewBag.Text = l ?? "";
+            return View(model: null);
+        }
+
+        // POST: /Cart/List  (read the list and show what each line matched)
+        [HttpPost, ActionName("List")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ReadList(string text)
+        {
+            ViewBag.Text = text ?? "";
+            if (string.IsNullOrWhiteSpace(text)) return View("List", null);
+            var lines = PartsListMatcher.Match(text, await CatalogForMatchingAsync());
+            return View("List", lines);
+        }
+
+        // POST: /Cart/AddList  (put every chosen line in the box)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddList(int[] productId, int[] quantity)
+        {
+            var cart = await GetOrCreateCartAsync();
+            int added = 0, failed = 0;
+            for (var i = 0; i < productId.Length && i < quantity.Length; i++)
+            {
+                if (productId[i] <= 0 || quantity[i] <= 0) continue;
+                if (await _cartService.AddItemAsync(cart.Id, productId[i], Math.Min(quantity[i], 999))) added++;
+                else failed++;
+            }
+            TempData["CartSuccess"] = Lang.T($"{added} items from your list are in the box.", $"اتحط {added} صنف من قايمتك في البوكس.");
+            if (failed > 0)
+                TempData["CartError"] = Lang.T($"{failed} could not be added: not enough stock.", $"{failed} مش متاحين بالكمية دي في المخزن.");
+            return RedirectToAction(nameof(Index));
+        }
+
+        private async Task<List<PartsListMatcher.Part>> CatalogForMatchingAsync()
+        {
+            return await _cache.GetOrCreateAsync("parts-for-matching", async e =>
+            {
+                e.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+                return await _db.Products.AsNoTracking().Where(p => p.IsActive)
+                    .Select(p => new PartsListMatcher.Part(p.Id, p.NameEn, p.NameAr, p.Sku, p.Slug, p.Category!.Slug, p.Price, p.StockQuantity, p.IsFeatured))
+                    .ToListAsync();
+            }) ?? new();
         }
 
         // GET: /Cart

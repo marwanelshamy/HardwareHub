@@ -39,14 +39,14 @@
   // ---------- cart LED badge and header total ----------
   const led = document.querySelector("[data-cart-count]");
   const headSum = document.querySelector("[data-cart-sum]");
-  function setCartCount(n, sum) {
+  function setCartCount(n, sum, quiet) {
     if (headSum) headSum.textContent = n > 0 && sum ? sum : (document.documentElement.lang === "ar" ? "السلة" : "Cart");
     if (!led) return;
     led.textContent = String(n);
     led.classList.toggle("has-items", n > 0);
     led.classList.remove("pulse");
     void led.offsetWidth; // restart the animation
-    if (!reduceMotion) led.classList.add("pulse");
+    if (!reduceMotion && !quiet) led.classList.add("pulse");
   }
   if (led) led.classList.toggle("has-items", parseInt(led.textContent, 10) > 0);
 
@@ -72,9 +72,12 @@
         setCartCount(data.count, data.sum);
         button.classList.add("is-done");
         setTimeout(() => button.classList.remove("is-done"), 1400);
-        showToast(data.message, false, `<a href="/Cart">${isAr ? "افتح السلة" : "View cart"}</a>`);
         const card = form.closest("[data-part]");
         if (card) { card.classList.add("is-on"); setTimeout(() => card.classList.remove("is-on"), 1600); }
+        const art = (card && card.querySelector(".part-art")) || document.querySelector("#art-main");
+        const pid = (form.querySelector("[name=productId]") || {}).value;
+        if (drawer) dropIntoBox(art, pid);
+        else showToast(data.message, false, `<a href="/Cart">${isAr ? "افتح السلة" : "View cart"}</a>`);
       } else {
         showToast(data.message, true);
       }
@@ -151,6 +154,122 @@
     if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     if (searchInput) { e.preventDefault(); searchInput.focus(); searchInput.select(); }
   });
+
+  // ---------- the parts box drawer ----------
+  const drawer = document.querySelector("[data-box-drawer]");
+  const boxBody = drawer && drawer.querySelector("[data-box-body]");
+  let boxCloseTimer, lastFocus, boxTouched = false;
+
+  async function loadBox() {
+    const res = await fetch("/Cart/Box", { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } });
+    if (!res.ok) throw new Error(String(res.status));
+    boxBody.innerHTML = await res.text();
+    const box = boxBody.querySelector(".pbox");
+    if (box) setCartCount(parseInt(box.dataset.boxCount, 10) || 0, box.dataset.boxSum, true);
+  }
+
+  function openBox() {
+    if (!drawer) return Promise.resolve();
+    clearTimeout(boxCloseTimer);
+    boxTouched = false;
+    lastFocus = document.activeElement;
+    drawer.hidden = false;
+    requestAnimationFrame(() => drawer.classList.add("open"));
+    drawer.querySelector(".box-panel").focus({ preventScroll: true });
+    return loadBox().catch(() => { location.href = "/Cart"; });
+  }
+
+  function closeBox() {
+    if (!drawer || drawer.hidden) return;
+    clearTimeout(boxCloseTimer);
+    drawer.classList.remove("open");
+    setTimeout(() => { drawer.hidden = true; }, reduceMotion ? 0 : 320);
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  }
+
+  // after an add: the part's drawing flies into its compartment, then the box closes by itself
+  async function dropIntoBox(sourceArt, productId) {
+    await openBox();
+    const cell = boxBody.querySelector(`[data-cell="${productId}"]`);
+    if (!cell) return;
+    const done = () => {
+      cell.classList.add("dropped");
+      boxCloseTimer = setTimeout(() => { if (!boxTouched) closeBox(); }, 2600);
+    };
+    if (!sourceArt || reduceMotion || !cell.animate) return done();
+    const from = sourceArt.getBoundingClientRect();
+    await new Promise((r) => setTimeout(r, 260)); // let the drawer finish sliding in
+    const to = cell.getBoundingClientRect();
+    const flyer = document.createElement("div");
+    flyer.className = "flyer";
+    flyer.appendChild(sourceArt.cloneNode(true));
+    Object.assign(flyer.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+    document.body.appendChild(flyer);
+    const dx = to.left - from.left, dy = to.top - from.top, sx = to.width / from.width, sy = to.height / from.height;
+    const anim = flyer.animate([
+      { transform: "translate(0,0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.55}px, ${dy * 0.2 - 80}px) scale(${(1 + sx) / 2}, ${(1 + sy) / 2}) rotate(-8deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.3 }
+    ], { duration: 650, easing: "cubic-bezier(.3,.6,.3,1)", fill: "forwards" });
+    anim.onfinish = () => { flyer.remove(); done(); };
+  }
+
+  if (drawer) {
+    drawer.addEventListener("click", (e) => { if (e.target.closest("[data-box-close]")) closeBox(); });
+    // the box stays open once the shopper uses it (a real mouse move, a tap, a key)
+    ["pointermove", "pointerdown", "keydown", "wheel"].forEach((t) => drawer.addEventListener(t, (e) => {
+      if (t === "pointermove" && Math.abs(e.movementX) + Math.abs(e.movementY) < 2) return;
+      boxTouched = true; clearTimeout(boxCloseTimer);
+    }, { passive: true }));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !drawer.hidden) closeBox(); });
+    document.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const trigger = e.target.closest(".cart-btn, [data-box-open]");
+      if (!trigger) return;
+      if (trigger.matches(".cart-btn") && location.pathname.toLowerCase() === "/cart") return; // already here
+      e.preventDefault();
+      openBox();
+    });
+  }
+
+  // ---------- paste-your-list page ----------
+  const exampleBtn = document.querySelector("[data-fill-example]");
+  if (exampleBtn) exampleBtn.addEventListener("click", () => {
+    const ta = document.getElementById("list-text");
+    ta.value = exampleBtn.dataset.example;
+    ta.focus();
+  });
+  const listForm = document.querySelector("[data-list-result]");
+  if (listForm) {
+    const totalEl = listForm.querySelector("[data-list-total]");
+    const fmt = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (isAr ? " ج.م" : " EGP");
+    const recalc = () => {
+      let sum = 0;
+      listForm.querySelectorAll(".match").forEach((row) => {
+        const sel = row.querySelector("[data-pick]"), qty = row.querySelector("[data-qty]");
+        if (!sel || !qty) return;
+        const opt = sel.selectedOptions[0];
+        if (opt && opt.value !== "0") sum += parseFloat(opt.dataset.price) * (parseInt(qty.value, 10) || 0);
+        row.style.opacity = opt && opt.value === "0" ? ".5" : "";
+      });
+      totalEl.textContent = fmt(sum);
+    };
+    listForm.querySelectorAll(".match").forEach((row) => {
+      const sel = row.querySelector("[data-pick]"), qty = row.querySelector("[data-qty]"), note = row.querySelector("[data-pack-note]");
+      if (!sel) return;
+      sel.addEventListener("change", () => {
+        const opt = sel.selectedOptions[0];
+        const pack = parseInt((opt && opt.dataset.pack) || "1", 10), asked = parseInt(note.dataset.requested, 10) || 1;
+        if (opt && opt.value !== "0") {
+          qty.value = pack > 1 ? Math.max(1, Math.ceil(asked / pack)) : asked;
+          note.textContent = pack > 1 ? (isAr ? `عبوة ${pack} (طلبت ${asked})` : `packs of ${pack} (you asked for ${asked})`) : "";
+        }
+        recalc();
+      });
+      qty.addEventListener("input", recalc);
+    });
+    recalc();
+  }
 
   // ---------- instant feedback: loading bar on navigation, busy state on submit ----------
   const root = document.documentElement;

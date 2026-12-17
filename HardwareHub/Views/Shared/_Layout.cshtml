@@ -51,6 +51,10 @@
             </form>
 
             <div class="actions" id="header-actions">
+                <a class="act" href="/Cart/List">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3h8v3H8zM6 5H5v16h14V5h-1" /><path d="M8 11h8M8 15h5" /></svg>
+                    <span>@Lang.T("Parts list", "قايمة قطع")</span>
+                </a>
                 <a class="act" asp-area="" asp-controller="Orders" asp-action="Track">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
                     <span>@Lang.T("Track order", "تتبع طلبك")</span>
@@ -103,6 +107,20 @@
             @await Component.InvokeAsync("CategoryRail")
         }
     </header>
+
+    @* The parts box: slides out from the side; its contents come from /Cart/Box *@
+    <div class="box-drawer" data-box-drawer hidden>
+        <div class="box-scrim" data-box-close></div>
+        <aside class="box-panel" role="dialog" aria-modal="true" aria-labelledby="box-title" tabindex="-1">
+            <div class="box-top">
+                <h2 id="box-title">@Lang.T("Your parts box", "بوكس القطع بتاعك")</h2>
+                <button type="button" class="icon-btn" data-box-close aria-label="@Lang.T("Close", "اقفل")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+            </div>
+            <div class="box-body" data-box-body aria-live="polite"></div>
+        </aside>
+    </div>
 
     @if (area == "Admin")
     {
