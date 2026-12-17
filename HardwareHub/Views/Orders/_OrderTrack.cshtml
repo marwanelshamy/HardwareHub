@@ -1,0 +1,16 @@
+@model Order
+@if (Model.Status == OrderStatus.Cancelled)
+{
+    <div class="flash error">@Lang.T("This order was cancelled.", "الطلب ده اتلغى.")</div>
+}
+else
+{
+    var steps = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipped, OrderStatus.Delivered };
+    <ol class="track" style="margin:2rem 0 1rem">
+        @foreach (var s in steps)
+        {
+            var cls = s < Model.Status ? "done" : s == Model.Status ? "done current" : "";
+            <li class="@cls"><h3>@Lang.StatusText(s)</h3></li>
+        }
+    </ol>
+}

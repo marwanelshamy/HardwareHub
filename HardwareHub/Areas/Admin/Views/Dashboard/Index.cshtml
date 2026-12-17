@@ -1,0 +1,41 @@
+@model DashboardStats
+@{ ViewData["Title"] = "Dashboard"; }
+<div class="wrap page">
+    <div class="page-head"><h1>Dashboard</h1></div>
+    <div class="stats">
+        <div class="stat"><div class="v">@Model.PendingOrders</div><div class="k">Orders waiting for confirmation</div></div>
+        <div class="stat"><div class="v">@Model.OrdersToday</div><div class="k">Orders today</div></div>
+        <div class="stat"><div class="v">@Model.RevenueThisMonth.ToString("N0")</div><div class="k">EGP this month (not cancelled)</div></div>
+        <div class="stat"><div class="v">@Model.ProductCount</div><div class="k">Active parts</div></div>
+    </div>
+    <div class="grid-2">
+        <section>
+            <div class="section-head"><h2 style="font-size:var(--t-2)">Latest orders</h2><a href="/Admin/Orders">All orders</a></div>
+            @if (!Model.RecentOrders.Any()) { <p class="muted">No orders yet.</p> }
+            <table class="bom">
+                <tbody>
+                    @foreach (var o in Model.RecentOrders)
+                    {
+                        <tr>
+                            <td><a class="mono" asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.OrderNumber</a><div class="muted" style="font-size:.85rem">@o.CustomerName</div></td>
+                            <td><span class="status status-@o.Status">@o.Status</span></td>
+                            <td class="num">@o.TotalPrice.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+        <section>
+            <div class="section-head"><h2 style="font-size:var(--t-2)">Running low</h2><a href="/Admin/Products">Edit stock</a></div>
+            @if (!Model.LowStock.Any()) { <p class="muted">Every part is above its low-stock level.</p> }
+            <table class="bom">
+                <tbody>
+                    @foreach (var p in Model.LowStock)
+                    {
+                        <tr><td><span class="mono muted">@p.Designator()</span> @p.NameEn</td><td class="num"><span class="stock-led @(p.StockQuantity == 0 ? "out" : "low")" style="position:static">@p.StockQuantity left</span></td></tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+</div>

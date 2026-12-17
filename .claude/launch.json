@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hardwarehub",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "HardwareHub/HardwareHub.csproj", "--launch-profile", "http"],
+      "port": 5152
+    }
+  ]
+}

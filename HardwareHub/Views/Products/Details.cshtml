@@ -1,44 +1,101 @@
-﻿@model Product
-
+@model Product
 @{
-    ViewData["Title"] = Model.NameEn;
+    ViewData["Title"] = Model.Name();
+    var specs = Model.Specs().Where(kv => !kv.Key.StartsWith('_')).ToList();
+    var related = ViewBag.Related as List<Product> ?? new();
+    var inStock = Model.StockQuantity > 0;
+    var low = inStock && Model.StockQuantity <= Model.LowStockThreshold;
 }
 
-<h1>@Model.NameEn</h1>
-<h3 dir="rtl">@Model.NameAr</h3>
+<div class="wrap">
+    <nav class="crumbs" aria-label="@Lang.T("Breadcrumb", "مسار الصفحة")">
+        <a href="/Products">@Lang.T("Catalog", "الكتالوج")</a> /
+        @if (Model.Category != null)
+        {
+            <a href="/Products?category=@Model.Category.Slug">@Model.Category.Name()</a> <text>/</text>
+        }
+        <span aria-current="page">@Model.Name()</span>
+    </nav>
 
-<dl>
-    <dt>SKU</dt>
-    <dd>@Model.Sku</dd>
+    <div class="product">
+        <div class="drawing" data-part>
+            <button type="button" class="power-switch" data-power="#art-main" aria-pressed="true">
+                <span class="knob" aria-hidden="true"></span>@Lang.T("Power", "تشغيل")
+            </button>
+            @ComponentArt.Render(Model, "art-main")
+            <div class="title-block" aria-hidden="true">
+                <span class="k">REF</span><span>@Model.Designator()</span>
+                <span class="k">SKU</span><span>@Model.Sku</span>
+            </div>
+        </div>
 
-    <dt>Category</dt>
-    <dd>@Model.Category?.NameEn</dd>
+        <div class="product-info">
+            <div class="ref-line">
+                <span class="ref-tag">@Model.Designator()</span>
+                <span class="muted">@Model.Brand?.Name</span>
+            </div>
+            <h1>@Model.Name()</h1>
+            <p class="alt-name" lang="@(Lang.IsAr ? "en" : "ar")" dir="@(Lang.IsAr ? "ltr" : "rtl")">@(Lang.IsAr ? Model.NameEn : Model.NameAr)</p>
+            <p>@Model.Description()</p>
 
-    <dt>Brand</dt>
-    <dd>@Model.Brand?.Name</dd>
+            <div class="buy-box">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
+                    <span class="price" data-price>@Lang.Money(Model.Price)</span>
+                    <span class="stock-led @(inStock ? (low ? "low" : "") : "out")" style="position:static">
+                        @(inStock ? (low ? Lang.T($"Only {Model.StockQuantity} left", $"باقي {Model.StockQuantity} بس") : Lang.T($"{Model.StockQuantity} in stock", $"{Model.StockQuantity} متوفر")) : Lang.T("Out of stock", "نفذت الكمية"))
+                    </span>
+                </div>
+                @if (inStock)
+                {
+                    <form method="post" asp-controller="Cart" asp-action="Add" data-add-to-cart>
+                        <input type="hidden" name="productId" value="@Model.Id" />
+                        <div class="buy-row">
+                            <div class="stepper" data-stepper>
+                                <button type="button" data-step="-1" aria-label="@Lang.T("Fewer", "أقل")">−</button>
+                                <label for="qty" class="sr-only">@Lang.T("Quantity", "الكمية")</label>
+                                <input id="qty" type="number" name="quantity" value="1" min="1" max="@Model.StockQuantity" inputmode="numeric" />
+                                <button type="button" data-step="1" aria-label="@Lang.T("More", "أكتر")">+</button>
+                            </div>
+                            <button type="submit" class="btn btn-gold add-btn" data-add-main>@Lang.T("Add to cart", "أضف للسلة")</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <p class="muted" style="margin:0">@Lang.T("This part is sold out. Browse the same family for an alternative.", "القطعة دي خلصت. شوف بدائل من نفس العائلة.")</p>
+                }
+                <p class="muted" style="margin:0;font-size:.9rem">@Lang.T("Cash on delivery. You'll get an email when your order is confirmed and shipped.", "الدفع عند الاستلام. هيوصلك إيميل لما الطلب يتأكد ويتشحن.")</p>
+            </div>
 
-    <dt>Price</dt>
-    <dd>@Model.Price.ToString("N2")</dd>
+            @if (specs.Any())
+            {
+                <table class="datasheet">
+                    <caption>@Lang.T("Specifications", "المواصفات")</caption>
+                    <tbody>
+                        @foreach (var kv in specs)
+                        {
+                            <tr><th scope="row">@kv.Key</th><td dir="ltr">@kv.Value</td></tr>
+                        }
+                        <tr><th scope="row">SKU</th><td dir="ltr">@Model.Sku</td></tr>
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
 
-    <dt>Stock</dt>
-    <dd>@Model.StockQuantity</dd>
-
-    <dt>Description (EN)</dt>
-    <dd>@Model.DescriptionEn</dd>
-
-    <dt>Description (AR)</dt>
-    <dd dir="rtl">@Model.DescriptionAr</dd>
-</dl>
-@if (Model.StockQuantity > 0)
-{
-    <form asp-controller="Cart" asp-action="Add" method="post">
-        <input type="hidden" name="productId" value="@Model.Id" />
-        <input type="number" name="quantity" value="1" min="1" max="@Model.StockQuantity" style="width:70px" />
-        <button type="submit">Add to cart</button>
-    </form>
-}
-else
-{
-    <p style="color:red">Out of stock</p>
-}
-<a asp-action="Index">Back to list</a>
+    @if (related.Any())
+    {
+        <section class="section" style="padding-top:1rem">
+            <div class="section-head">
+                <h2>@Lang.T("Same drawer", "من نفس الدرج")</h2>
+                <a href="/Products?category=@Model.Category?.Slug">@Lang.T("See the whole family", "شوف العائلة كلها")</a>
+            </div>
+            <div class="parts">
+                @foreach (var p in related)
+                {
+                    <partial name="_PartCard" model="p" />
+                }
+            </div>
+        </section>
+    }
+</div>

@@ -1,84 +1,69 @@
-﻿@model CheckoutViewModel
-
+@model CheckoutViewModel
 @{
-    ViewData["Title"] = "Checkout";
+    ViewData["Title"] = Lang.T("Checkout", "إتمام الطلب");
     var cart = (Cart)ViewBag.Cart;
     var total = cart.Items.Sum(i => i.Quantity * (i.Product?.Price ?? 0));
 }
-
-<h1>Checkout</h1>
-
-<div class="row">
-    <div class="col-md-7">
-        <h4>Delivery details</h4>
-
-        <form asp-action="Index" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-
-            <div class="mb-3">
-                <label asp-for="CustomerName" class="form-label">Full name</label>
-                <input asp-for="CustomerName" class="form-control" />
-                <span asp-validation-for="CustomerName" class="text-danger"></span>
+<div class="wrap page">
+    <div class="page-head"><h1>@Lang.T("Checkout", "إتمام الطلب")</h1></div>
+    <div class="cart-layout">
+        <form asp-action="Index" method="post" novalidate>
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+            <h2 style="font-size:var(--t-2)">@Lang.T("Where should we deliver?", "نوصّل فين؟")</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label asp-for="CustomerName">@Lang.T("Full name", "الاسم بالكامل")</label>
+                    <input asp-for="CustomerName" autocomplete="name" />
+                    <span asp-validation-for="CustomerName" class="field-validation-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Phone">@Lang.T("Mobile number", "رقم الموبايل")</label>
+                    <input asp-for="Phone" type="tel" autocomplete="tel" dir="ltr" />
+                    <span asp-validation-for="Phone" class="field-validation-error"></span>
+                </div>
+                <div class="field full">
+                    <label asp-for="CustomerEmail">@Lang.T("Email", "الإيميل")</label>
+                    <input asp-for="CustomerEmail" type="email" autocomplete="email" dir="ltr" />
+                    <span class="hint">@Lang.T("Your confirmation and every status update go here.", "التأكيد وكل تحديثات الطلب هتوصل هنا.")</span>
+                    <span asp-validation-for="CustomerEmail" class="field-validation-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="City">@Lang.T("City", "المدينة")</label>
+                    <input asp-for="City" autocomplete="address-level2" />
+                    <span asp-validation-for="City" class="field-validation-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Address">@Lang.T("Street address", "العنوان")</label>
+                    <input asp-for="Address" autocomplete="street-address" />
+                    <span asp-validation-for="Address" class="field-validation-error"></span>
+                </div>
+                <div class="field full">
+                    <label asp-for="Notes">@Lang.T("Notes for the courier (optional)", "ملاحظات للمندوب (اختياري)")</label>
+                    <textarea asp-for="Notes" rows="3"></textarea>
+                    <span asp-validation-for="Notes" class="field-validation-error"></span>
+                </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="CustomerEmail" class="form-label">Email</label>
-                <input asp-for="CustomerEmail" class="form-control" />
-                <span asp-validation-for="CustomerEmail" class="text-danger"></span>
+            <div class="pay-card">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="1.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9v6M18 9v6" /></svg>
+                <div><strong>@Lang.T("Cash on delivery", "الدفع عند الاستلام")</strong><br /><span class="muted">@Lang.T("Pay the courier when your parts arrive.", "ادفع للمندوب لما القطع توصل.")</span></div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Phone" class="form-label">Phone</label>
-                <input asp-for="Phone" class="form-control" />
-                <span asp-validation-for="Phone" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="City" class="form-label">City</label>
-                <input asp-for="City" class="form-control" />
-                <span asp-validation-for="City" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Address" class="form-label">Address</label>
-                <input asp-for="Address" class="form-control" />
-                <span asp-validation-for="Address" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Notes" class="form-label">Notes (optional)</label>
-                <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
-                <span asp-validation-for="Notes" class="text-danger"></span>
-            </div>
-
-            <h4>Payment</h4>
-            <p>Cash on delivery</p>
-
-            <button type="submit" class="btn btn-primary">Place order</button>
-            <a asp-controller="Cart" asp-action="Index" class="btn btn-link">Back to cart</a>
+            <button type="submit" class="btn btn-gold" data-place-order>@Lang.T("Place order", "أكّد الطلب")</button>
+            <a asp-controller="Cart" asp-action="Index" class="btn btn-line">@Lang.T("Back to cart", "ارجع للسلة")</a>
         </form>
-    </div>
 
-    <div class="col-md-5">
-        <h4>Order summary</h4>
-        <table class="table">
-            <tbody>
-                @foreach (var item in cart.Items)
-                {
-                    <tr>
-                        <td>@item.Product?.NameEn × @item.Quantity</td>
-                        <td class="text-end">@((item.Quantity * (item.Product?.Price ?? 0)).ToString("N2"))</td>
-                    </tr>
-                }
-                <tr>
-                    <th>Total</th>
-                    <th class="text-end">@total.ToString("N2")</th>
-                </tr>
-            </tbody>
-        </table>
+        <aside class="summary" aria-label="@Lang.T("Order summary", "ملخص الطلب")">
+            @foreach (var item in cart.Items)
+            {
+                <div class="line"><span>@item.Product?.Name() <span class="muted mono">×@item.Quantity</span></span><span class="mono">@((item.Quantity * (item.Product?.Price ?? 0)).ToString("N2"))</span></div>
+            }
+            <div class="line total"><span>@Lang.T("Total", "الإجمالي")</span><span>@Lang.Money(total)</span></div>
+        </aside>
     </div>
 </div>
 
 @section Scripts {
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <partial name="_ValidationScriptsPartial" />
 }

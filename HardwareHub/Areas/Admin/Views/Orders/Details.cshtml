@@ -1,0 +1,49 @@
+@model Order
+@{
+    ViewData["Title"] = Model.OrderNumber;
+    var next = HardwareHub.Data.Services.AdminService.NextStatuses(Model.Status);
+}
+<div class="wrap page">
+    <div class="page-head" style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+        <h1 class="mono" data-order-number>@Model.OrderNumber</h1>
+        <span class="status status-@Model.Status" data-order-status>@Model.Status</span>
+    </div>
+    <partial name="_Flash" />
+    <div class="cart-layout">
+        <div>
+            <table class="bom">
+                <caption>Parts to pack</caption>
+                <thead><tr><th>Part</th><th>SKU</th><th>Qty</th><th class="num">Subtotal</th></tr></thead>
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr><td>@i.ProductNameEn</td><td class="mono" style="font-size:.85rem">@i.Sku</td><td class="mono">@i.Quantity</td><td class="num">@((i.UnitPrice * i.Quantity).ToString("N2"))</td></tr>
+                    }
+                    <tr><th colspan="3">Total (cash on delivery)</th><th class="num">@Model.TotalPrice.ToString("N2") EGP</th></tr>
+                </tbody>
+            </table>
+            <div class="grid-2" style="margin-top:1.5rem">
+                <div class="card-plain"><h2 style="font-size:1rem">Customer</h2><p style="margin:0">@Model.CustomerName<br /><span dir="ltr">@Model.CustomerEmail</span><br /><span dir="ltr">@Model.Phone</span></p></div>
+                <div class="card-plain"><h2 style="font-size:1rem">Deliver to</h2><p style="margin:0">@Model.Address<br />@Model.City</p>@if (!string.IsNullOrWhiteSpace(Model.Notes)) { <p class="muted" style="margin:.5rem 0 0">Note: @Model.Notes</p> }</div>
+            </div>
+        </div>
+        <aside class="summary">
+            <h2 style="font-size:var(--t-2);margin:0">Move this order</h2>
+            <p class="note">The customer gets an email in their language (@(Model.Language == "ar" ? "Arabic" : "English")) for every change.@(Model.Status != OrderStatus.Cancelled ? " Cancelling puts the parts back in stock." : "")</p>
+            @if (!next.Any())
+            {
+                <p class="note">This order is @Model.Status.ToString().ToLowerInvariant(). There are no further steps.</p>
+            }
+            @foreach (var s in next)
+            {
+                <form method="post" asp-action="SetStatus" asp-route-id="@Model.Id">
+                    <input type="hidden" name="status" value="@s" />
+                    <button type="submit" class="btn @(s == OrderStatus.Cancelled ? "btn-danger" : "btn-gold")" style="width:100%" data-set-status="@s">Mark as @s.ToString().ToLowerInvariant()</button>
+                </form>
+            }
+            <div class="line" style="margin-top:.5rem"><span class="muted">Placed</span><span class="mono">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span></div>
+            @if (Model.UpdatedAt.HasValue) { <div class="line"><span class="muted">Last change</span><span class="mono">@Model.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm")</span></div> }
+            <div class="line"><span class="muted">Payment</span><span>@Model.PaymentStatus</span></div>
+        </aside>
+    </div>
+</div>

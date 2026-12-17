@@ -1,8 +1,73 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model HardwareHub.Controllers.HomeViewModel
+@{
+    ViewData["Title"] = Lang.T("Electronic components in Egypt", "مكونات إلكترونية في مصر");
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="board">
+    <div class="wrap">
+        <div>
+            <h1>@Lang.T("Parts for the thing you're building.", "قطع للحاجة اللي بتبنيها.")</h1>
+            <p>@Lang.T($"{Model.TotalParts} parts, from a 10Ω resistor to a Raspberry Pi 5. Pay cash when they arrive.", $"{Model.TotalParts} قطعة، من مقاومة 10 أوم لحد راسبيري باي 5. ادفع كاش لما توصلك.")</p>
+            <div class="btn-row">
+                <a class="btn btn-gold" asp-controller="Products" asp-action="Index">@Lang.T("Browse the catalog", "تصفح الكتالوج")</a>
+                <a class="btn btn-line" asp-controller="Orders" asp-action="Track">@Lang.T("Track an order", "تتبع طلب")</a>
+            </div>
+        </div>
+        <div>
+            <partial name="_HeroCircuit" />
+            <p class="schematic-caption">@Lang.T("Every part in this circuit opens its family in the catalog.", "كل قطعة في الدايرة دي بتفتح قسمها في الكتالوج.")</p>
+        </div>
+    </div>
+    <span class="board-rev" aria-hidden="true">HH-MAIN REV A</span>
+</section>
+
+<section class="section">
+    <div class="wrap">
+        <div class="section-head">
+            <h2>@Lang.T("The parts cabinet", "دولاب القطع")</h2>
+            <p>@Lang.T("Each drawer is a part family. The letter is the code engineers print next to that part on a circuit board.", "كل درج عائلة قطع. الحرف هو الرمز اللي المهندسين بيكتبوه جنب القطعة على البوردة.")</p>
+        </div>
+        <div class="cabinet">
+            @foreach (var (cat, count) in Model.Families)
+            {
+                <a class="drawer" asp-controller="Products" asp-action="Index" asp-route-category="@cat.Slug">
+                    <span class="drawer-handle" aria-hidden="true"></span>
+                    <span class="drawer-ref" aria-hidden="true">@cat.Designator</span>
+                    <span class="drawer-label">@cat.Name()</span>
+                    <span class="drawer-count">@Lang.T($"{count} parts", $"{count} قطعة")</span>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section" style="padding-top:0">
+    <div class="wrap">
+        <div class="section-head">
+            <h2>@Lang.T("On the bench this week", "على الترابيزة الأسبوع ده")</h2>
+            <p>@Lang.T("Hover a part to power it on.", "مرّر على أي قطعة عشان تشغّلها.")</p>
+        </div>
+        <div class="parts">
+            @foreach (var p in Model.Featured)
+            {
+                <partial name="_PartCard" model="p" />
+            }
+        </div>
+        <p style="margin-top:1.75rem"><a class="btn btn-line" asp-controller="Products" asp-action="Index">@Lang.T("See all parts", "شوف كل القطع")</a></p>
+    </div>
+</section>
+
+<section class="section" style="padding-top:0">
+    <div class="wrap">
+        <div class="section-head">
+            <h2>@Lang.T("How an order moves", "الطلب بيمشي إزاي")</h2>
+            <p>@Lang.T("You get an email at every step.", "هيوصلك إيميل في كل خطوة.")</p>
+        </div>
+        <ol class="track">
+            <li class="done"><h3>@Lang.T("Place it", "اطلب")</h3><p>@Lang.T("Add parts and check out. No card needed.", "ضيف القطع واطلب. مش محتاج كارت.")</p></li>
+            <li class="done"><h3>@Lang.T("Confirmed", "تأكيد")</h3><p>@Lang.T("We check stock and pack your parts.", "بنراجع المخزن ونجهز القطع.")</p></li>
+            <li class="current"><h3>@Lang.T("Shipped", "شحن")</h3><p>@Lang.T("Your order is on its way to your address.", "الطلب في الطريق لعنوانك.")</p></li>
+            <li><h3>@Lang.T("Delivered", "توصيل")</h3><p>@Lang.T("Pay cash to the courier.", "ادفع كاش للمندوب.")</p></li>
+        </ol>
+    </div>
+</section>

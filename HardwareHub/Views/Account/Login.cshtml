@@ -1,0 +1,24 @@
+@model LoginViewModel
+@{ ViewData["Title"] = Lang.T("Sign in", "تسجيل الدخول"); }
+<div class="wrap">
+    <div class="auth">
+        <h1>@Lang.T("Sign in", "تسجيل الدخول")</h1>
+        <p class="muted">@Lang.T("See your orders and keep your cart on any device.", "شوف طلباتك واحتفظ بسلتك على أي جهاز.")</p>
+        <form method="post" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl">
+            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
+            <div class="field">
+                <label asp-for="Email">@Lang.T("Email", "الإيميل")</label>
+                <input asp-for="Email" type="email" autocomplete="username" dir="ltr" />
+                <span asp-validation-for="Email" class="field-validation-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Password">@Lang.T("Password", "كلمة السر")</label>
+                <input asp-for="Password" autocomplete="current-password" dir="ltr" />
+                <span asp-validation-for="Password" class="field-validation-error"></span>
+            </div>
+            <label class="check" style="margin-bottom:1.25rem"><input asp-for="RememberMe" /> @Lang.T("Keep me signed in", "افتكرني")</label>
+            <button type="submit" class="btn">@Lang.T("Sign in", "دخول")</button>
+        </form>
+        <p class="switch">@Lang.T("New here?", "جديد هنا؟") <a asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">@Lang.T("Create an account", "اعمل حساب")</a></p>
+    </div>
+</div>

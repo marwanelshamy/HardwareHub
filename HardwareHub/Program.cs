@@ -45,6 +45,8 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseStatusCodePagesWithReExecute("/not-found");
+
 app.UseHttpsRedirection();
 
 // English formatting always; UI language English or Arabic (cookie, then browser header)

@@ -1,11 +1,14 @@
-﻿@{
-    ViewData["Title"] = "Order received";
+@{
+    ViewData["Title"] = Lang.T("Order placed", "تم الطلب");
 }
-
-<h1>Thank you for your order!</h1>
-
-<p>Your order number is <strong>@ViewBag.OrderNumber</strong></p>
-<p>Total: <strong>@ViewBag.OrderTotal</strong> (cash on delivery)</p>
-<p>A confirmation email was sent to <strong>@ViewBag.OrderEmail</strong>.</p>
-
-<a asp-controller="Products" asp-action="Index">Continue shopping</a>
+<div class="wrap receipt">
+    <div class="big-led" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10" /></svg></div>
+    <h1>@Lang.T("Your order is in", "طلبك وصل")</h1>
+    <div class="order-no" data-order-number>@ViewBag.OrderNumber</div>
+    <p>@Lang.T("Total", "الإجمالي"): <strong>@ViewBag.OrderTotal EGP</strong>, @Lang.T("paid in cash on delivery.", "بيتدفع كاش عند الاستلام.")</p>
+    <p>@Lang.T("We sent a confirmation to", "بعتنا تأكيد على") <strong dir="ltr">@ViewBag.OrderEmail</strong>. @Lang.T("We'll email you again when it's confirmed and when it ships.", "هنبعتلك تاني لما يتأكد ولما يتشحن.")</p>
+    <p style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-top:1.5rem">
+        <a class="btn" href="/Orders/Track?number=@ViewBag.OrderNumber">@Lang.T("Track this order", "تتبع الطلب")</a>
+        <a class="btn btn-line" asp-controller="Products" asp-action="Index">@Lang.T("Keep shopping", "كمّل تسوق")</a>
+    </p>
+</div>

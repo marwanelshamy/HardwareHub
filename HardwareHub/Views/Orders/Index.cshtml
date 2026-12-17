@@ -1,0 +1,25 @@
+@model List<Order>
+@{ ViewData["Title"] = Lang.T("My orders", "طلباتي"); }
+<div class="wrap page">
+    <div class="page-head"><h1>@Lang.T("My orders", "طلباتي")</h1></div>
+    @if (!Model.Any())
+    {
+        <div class="empty"><h2>@Lang.T("No orders yet", "مفيش طلبات لسه")</h2><a class="btn" href="/Products">@Lang.T("Browse the catalog", "تصفح الكتالوج")</a></div>
+    }
+    else
+    {
+        <div style="display:grid;gap:1rem">
+            @foreach (var o in Model)
+            {
+                <article class="card-plain">
+                    <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+                        <h2 class="mono" style="margin:0;font-size:1.2rem">@o.OrderNumber</h2>
+                        <span class="status status-@o.Status">@Lang.StatusText(o.Status)</span>
+                    </div>
+                    <p class="muted" style="margin:.4rem 0 0">@o.CreatedAt.ToString("yyyy-MM-dd") · @o.Items.Sum(i => i.Quantity) @Lang.T("parts", "قطعة") · <strong>@Lang.Money(o.TotalPrice)</strong></p>
+                    <partial name="_OrderTrack" model="o" />
+                </article>
+            }
+        </div>
+    }
+</div>

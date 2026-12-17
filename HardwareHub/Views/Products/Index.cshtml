@@ -1,39 +1,130 @@
-﻿@model List<Product>
-
+@model CatalogPage
 @{
-    ViewData["Title"] = "Products";
+    var q = Model.Query;
+    var title = Model.Category?.Name() ?? (string.IsNullOrWhiteSpace(q.Q) ? Lang.T("All parts", "كل القطع") : Lang.T($"Results for “{q.Q}”", $"نتائج “{q.Q}”"));
+    ViewData["Title"] = title;
+    var tops = Model.Categories.Where(c => c.ParentCategoryId == null).ToList();
+    var activeParentId = Model.Category?.ParentCategoryId ?? Model.Category?.Id;
+
+    string Link(string? category = null, int? brandId = null, bool? inStock = null, string? sort = null, int page = 1, bool keepCategory = true, bool keepBrand = true, bool keepQ = true)
+    {
+        var args = new Dictionary<string, string?>
+        {
+            ["category"] = category ?? (keepCategory ? q.Category : null),
+            ["brandId"] = (brandId ?? (keepBrand ? q.BrandId : null))?.ToString(),
+            ["q"] = keepQ ? q.Q : null,
+            ["inStock"] = (inStock ?? q.InStock) ? "true" : null,
+            ["sort"] = (sort ?? q.Sort) == "featured" ? null : (sort ?? q.Sort),
+            ["page"] = page > 1 ? page.ToString() : null
+        };
+        return "/Products" + Microsoft.AspNetCore.Http.QueryString.Create(args.Where(a => !string.IsNullOrEmpty(a.Value)));
+    }
 }
 
-<h1>Products</h1>
+<div class="wrap catalog">
+    <aside class="filters" id="filters" aria-label="@Lang.T("Filters", "الفلاتر")">
+        <div>
+            <h2>@Lang.T("Part families", "عائلات القطع")</h2>
+            <ul class="tree">
+                <li><a href="@Link(keepCategory: false)" class="@(Model.Category == null ? "active" : "")">@Lang.T("All parts", "كل القطع")</a></li>
+                @foreach (var top in tops)
+                {
+                    <li>
+                        <a href="@Link(category: top.Slug, page: 1)" class="@(Model.Category?.Id == top.Id ? "active" : "")"><span>@top.Name()</span><span class="ref">@top.Designator</span></a>
+                        @if (activeParentId == top.Id)
+                        {
+                            <ul class="tree sub">
+                                @foreach (var child in Model.Categories.Where(c => c.ParentCategoryId == top.Id))
+                                {
+                                    <li><a href="@Link(category: child.Slug)" class="@(Model.Category?.Id == child.Id ? "active" : "")"><span>@child.Name()</span><span class="ref">@child.Designator</span></a></li>
+                                }
+                            </ul>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+        <form method="get" action="/Products">
+            <input type="hidden" name="category" value="@q.Category" />
+            <input type="hidden" name="q" value="@q.Q" />
+            <input type="hidden" name="sort" value="@q.Sort" />
+            <div class="field">
+                <label for="brandId">@Lang.T("Brand", "الماركة")</label>
+                <select id="brandId" name="brandId" data-autosubmit>
+                    <option value="">@Lang.T("Any brand", "أي ماركة")</option>
+                    @foreach (var b in Model.Brands)
+                    {
+                        <option value="@b.Id" selected="@(q.BrandId == b.Id)">@b.Name</option>
+                    }
+                </select>
+            </div>
+            <label class="check"><input type="checkbox" name="inStock" value="true" checked="@q.InStock" data-autosubmit /> @Lang.T("Only parts in stock", "المتوفر فقط")</label>
+            <noscript><button class="btn btn-small" type="submit">@Lang.T("Apply", "تطبيق")</button></noscript>
+        </form>
+    </aside>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>Name (EN)</th>
-            <th>Name (AR)</th>
-            <th>SKU</th>
-            <th>Category</th>
-            <th>Brand</th>
-            <th>Price</th>
-            <th>Stock</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var item in Model)
+    <section aria-labelledby="results-title">
+        <div class="results-head">
+            <div>
+                <h1 id="results-title">@title</h1>
+                <span class="count" data-result-count>@Lang.T($"{Model.Total} parts", $"{Model.Total} قطعة")</span>
+            </div>
+            <form method="get" action="/Products">
+                <input type="hidden" name="category" value="@q.Category" />
+                <input type="hidden" name="q" value="@q.Q" />
+                <input type="hidden" name="brandId" value="@q.BrandId" />
+                @if (q.InStock) { <input type="hidden" name="inStock" value="true" /> }
+                <button type="button" class="btn btn-line btn-small filter-toggle" data-filter-toggle aria-controls="filters" aria-expanded="false">@Lang.T("Filters", "الفلاتر")</button>
+                <label for="sort" class="sr-only">@Lang.T("Sort", "ترتيب")</label>
+                <select id="sort" name="sort" data-autosubmit>
+                    <option value="featured" selected="@(q.Sort == "featured")">@Lang.T("Popular first", "الأكثر طلبًا")</option>
+                    <option value="price-asc" selected="@(q.Sort == "price-asc")">@Lang.T("Price: low to high", "السعر: من الأقل")</option>
+                    <option value="price-desc" selected="@(q.Sort == "price-desc")">@Lang.T("Price: high to low", "السعر: من الأعلى")</option>
+                    <option value="newest" selected="@(q.Sort == "newest")">@Lang.T("Newest", "الأحدث")</option>
+                    <option value="name" selected="@(q.Sort == "name")">@Lang.T("Name", "الاسم")</option>
+                </select>
+            </form>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(q.Q) || q.BrandId.HasValue || q.InStock)
         {
-            <tr>
-                <td>@item.NameEn</td>
-                <td>@item.NameAr</td>
-                <td>@item.Sku</td>
-                <td>@item.Category?.NameEn</td>
-                <td>@item.Brand?.Name</td>
-                <td>@item.Price.ToString("N2")</td>
-                <td>@item.StockQuantity</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id">Details</a>
-                </td>
-            </tr>
+            <div class="chips">
+                @if (!string.IsNullOrWhiteSpace(q.Q)) { <a class="chip" href="@Link(keepQ: false)">“@q.Q” <span aria-label="@Lang.T("Remove", "إزالة")">×</span></a> }
+                @if (q.BrandId.HasValue) { <a class="chip" href="@Link(keepBrand: false)">@Model.Brands.FirstOrDefault(b => b.Id == q.BrandId)?.Name <span aria-label="@Lang.T("Remove", "إزالة")">×</span></a> }
+                @if (q.InStock) { <a class="chip" href="@Link(inStock: false)">@Lang.T("In stock", "متوفر") <span aria-label="@Lang.T("Remove", "إزالة")">×</span></a> }
+            </div>
         }
-    </tbody>
-</table>
+
+        @if (!Model.Items.Any())
+        {
+            <div class="empty">
+                <h2>@Lang.T("No parts match these filters", "مفيش قطع مطابقة")</h2>
+                <p>@Lang.T("Try a shorter search word, or clear a filter. Searching by part number (like DHT22 or 2N2222) usually works best.", "جرّب كلمة أقصر أو شيل فلتر. البحث برقم القطعة (زي DHT22 أو 2N2222) بيجيب أحسن نتيجة.")</p>
+                <a class="btn" href="/Products">@Lang.T("Show all parts", "اعرض كل القطع")</a>
+            </div>
+        }
+        else
+        {
+            <div class="parts">
+                @foreach (var p in Model.Items)
+                {
+                    <partial name="_PartCard" model="p" />
+                }
+            </div>
+
+            @if (Model.Pages > 1)
+            {
+                <nav class="pager" aria-label="@Lang.T("Pages", "الصفحات")">
+                    @if (Model.Page > 1) { <a href="@Link(page: Model.Page - 1)" rel="prev" aria-label="@Lang.T("Previous page", "الصفحة السابقة")">@(Lang.IsAr ? "›" : "‹")</a> }
+                    @for (var i = 1; i <= Model.Pages; i++)
+                    {
+                        if (i == Model.Page) { <span class="current" aria-current="page">@i</span> }
+                        else if (i == 1 || i == Model.Pages || Math.Abs(i - Model.Page) <= 2) { <a href="@Link(page: i)">@i</a> }
+                        else if (Math.Abs(i - Model.Page) == 3) { <span aria-hidden="true">…</span> }
+                    }
+                    @if (Model.Page < Model.Pages) { <a href="@Link(page: Model.Page + 1)" rel="next" aria-label="@Lang.T("Next page", "الصفحة التالية")">@(Lang.IsAr ? "‹" : "›")</a> }
+                </nav>
+            }
+        }
+    </section>
+</div>

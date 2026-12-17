@@ -1,0 +1,102 @@
+@{
+    string Url(string slug) => $"/Products?category={slug}";
+}
+<svg class="schematic" viewBox="0 0 650 440" role="group" aria-label="@Lang.T("Circuit: each part links to its family in the catalog", "دايرة: كل قطعة بتفتح قسمها في الكتالوج")" data-schematic>
+    <!-- nets -->
+    <path class="wire" d="M70 240 V80 H140" />
+    <path class="wire" d="M190 80 H210 V150 H240" />
+    <path class="wire" d="M210 150 V187 M210 213 V400" />
+    <path class="wire" d="M70 278 V400 H600" />
+    <path class="wire" d="M240 290 H230 V400" />
+    <path class="wire" d="M420 150 H440 M500 150 H600 V180 M600 204 V400" />
+    <path class="bus" d="M420 190 H470 M420 212 H470" />
+    <path class="wire" d="M420 300 H470" />
+    <path class="wire" d="M470 293 L492 281 V266 H520 M556 266 H572 V246" />
+    <path class="wire" d="M470 307 L492 319 V400" />
+    <circle class="node" cx="210" cy="150" r="4" />
+    <circle class="node" cx="210" cy="400" r="4" />
+    <circle class="node" cx="230" cy="400" r="4" />
+    <circle class="node" cx="492" cy="400" r="4" />
+    <!-- ground -->
+    <path class="sym" d="M330 400 V412 M314 412 H346 M320 419 H340 M326 426 H334" />
+
+    <!-- current pulses (one load-time moment) -->
+    <path class="pulse" d="M70 240 V80 H140 L186 80 H210 V150 H240" />
+    <path class="pulse p2" d="M420 150 H440 l5 -10 l10 20 l10 -20 l10 20 l10 -20 l10 20 l5 -10 H600 V204" />
+    <path class="pulse p3" d="M420 300 H470 L492 281 V266 H520" />
+    <path class="pulse p3" d="M420 190 H470" />
+
+    <!-- BT1 battery -->
+    <a href="@Url("batteries")">
+        <rect class="hit" x="40" y="225" width="80" height="65" />
+        <path class="sym" d="M50 240 H90 M60 252 H80 M50 264 H90 M60 276 H80" />
+        <text class="ref" x="98" y="244">BT1</text><text class="val" x="98" y="258">3.7V</text>
+        <g class="tip"><rect x="96" y="266" width="112" height="24" rx="3" /><text x="104" y="282">@Lang.T("Batteries", "البطاريات")</text></g>
+    </a>
+    <!-- SW1 switch -->
+    <a href="@Url("buttons-switches")">
+        <rect class="hit" x="130" y="50" width="70" height="44" />
+        <circle class="sym" cx="140" cy="80" r="4" /><circle class="sym" cx="190" cy="80" r="4" />
+        <path class="sym" d="M143 78 L186 64" />
+        <text class="ref" x="148" y="56">SW1</text>
+        <g class="tip"><rect x="130" y="92" width="96" height="24" rx="3" /><text x="138" y="108">@Lang.T("Switches", "المفاتيح")</text></g>
+    </a>
+    <!-- C1 capacitor -->
+    <a href="@Url("capacitors")">
+        <rect class="hit" x="188" y="178" width="70" height="44" />
+        <path class="sym" d="M194 187 H226" /><path class="sym" d="M194 213 q16 -10 32 0" />
+        <text class="ref" x="166" y="196" text-anchor="end">C1</text><text class="val" x="166" y="210" text-anchor="end">100nF</text>
+        <g class="tip"><rect x="120" y="222" width="110" height="24" rx="3" /><text x="128" y="238">@Lang.T("Capacitors", "المكثفات")</text></g>
+    </a>
+    <!-- U1 microcontroller -->
+    <a href="@Url("microcontrollers")">
+        <rect class="chip-body" x="260" y="120" width="140" height="200" rx="3" />
+        <path class="sym" d="M240 150 H260 M240 290 H260 M400 150 H420 M400 190 H420 M400 212 H420 M400 300 H420" />
+        <text class="ref" x="330" y="112" text-anchor="middle">U1</text>
+        <text x="330" y="226" text-anchor="middle" font-family="Readex Pro, sans-serif" font-weight="700" font-size="22" fill="#F7F7F2">ESP32</text>
+        <text class="pinlabel" x="266" y="154">3V3</text><text class="pinlabel" x="266" y="294">GND</text>
+        <text class="pinlabel" x="394" y="154" text-anchor="end">IO2</text><text class="pinlabel" x="394" y="194" text-anchor="end">SDA</text>
+        <text class="pinlabel" x="394" y="216" text-anchor="end">SCL</text><text class="pinlabel" x="394" y="304" text-anchor="end">IO5</text>
+        <circle cx="272" cy="132" r="3" fill="#D9A441" />
+        <g class="tip"><rect x="276" y="244" width="108" height="24" rx="3" /><text x="284" y="260">@Lang.T("Boards", "اللوحات")</text></g>
+    </a>
+    <!-- R1 resistor -->
+    <a href="@Url("resistors")">
+        <rect class="hit" x="436" y="124" width="68" height="40" />
+        <path class="sym" d="M440 150 l5 -10 l10 20 l10 -20 l10 20 l10 -20 l10 20 l5 -10" />
+        <text class="ref" x="454" y="128">R1</text><text class="val" x="474" y="128">220Ω</text>
+        <g class="tip"><rect x="430" y="96" width="100" height="24" rx="3" /><text x="438" y="112">@Lang.T("Resistors", "المقاومات")</text></g>
+    </a>
+    <!-- D1 LED -->
+    <a href="@Url("indicator-leds")">
+        <rect class="hit" x="580" y="170" width="60" height="44" />
+        <circle class="led-light" cx="600" cy="192" r="24" fill="#E5383B" opacity="0" style="filter:blur(8px)" />
+        <path class="sym sym-fill" d="M586 180 H614 L600 204 Z" style="fill:rgba(247,247,242,.15)" />
+        <path class="sym" d="M586 204 H614 M618 186 l12 -10 m-6 0 h6 v6 M618 198 l12 -10 m-6 0 h6 v6" />
+        <text class="ref" x="612" y="226">D1</text><text class="val" x="612" y="240">RED</text>
+        <g class="tip"><rect x="566" y="246" width="76" height="24" rx="3" /><text x="574" y="262">@Lang.T("LEDs", "الليدات")</text></g>
+    </a>
+    <!-- U2 sensor -->
+    <a href="@Url("sensors")">
+        <rect class="chip-body" x="470" y="176" width="86" height="50" rx="3" />
+        <text class="ref" x="478" y="196">U2</text><text class="val" x="478" y="214">BME280</text>
+        <g class="tip"><rect x="452" y="230" width="104" height="24" rx="3" /><text x="460" y="246">@Lang.T("Sensors", "الحساسات")</text></g>
+    </a>
+    <!-- Q1 transistor -->
+    <a href="@Url("transistors")">
+        <circle class="sym" cx="484" cy="300" r="22" />
+        <path class="sym" d="M470 286 V314" />
+        <path class="sym" d="M486 314 l6 5 l-8 1" />
+        <text class="ref" x="446" y="336" text-anchor="end">Q1</text><text class="val" x="446" y="350" text-anchor="end">2N2222</text>
+        <g class="tip"><rect x="380" y="356" width="120" height="24" rx="3" /><text x="388" y="372">@Lang.T("Transistors", "الترانزستورات")</text></g>
+    </a>
+    <!-- M1 motor -->
+    <a href="@Url("motors")">
+        <circle class="sym" cx="538" cy="266" r="18" />
+        <text x="538" y="272" text-anchor="middle" font-family="Readex Pro, sans-serif" font-weight="700" font-size="16" fill="#F7F7F2">M</text>
+        <path class="sym" d="M566 252 l6 -6 l6 6" />
+        <text class="val" x="572" y="240" text-anchor="middle">VBAT</text>
+        <text class="ref" x="530" y="306">M1</text>
+        <g class="tip"><rect x="508" y="312" width="86" height="24" rx="3" /><text x="516" y="328">@Lang.T("Motors", "المحركات")</text></g>
+    </a>
+</svg>

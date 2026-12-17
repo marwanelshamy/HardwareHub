@@ -22,7 +22,17 @@ namespace HardwareHub.Controllers
             return View(await _orders.GetUserOrdersAsync(userId));
         }
 
-        // GET /Orders/Track?number=HH-2026-000001&email=a@b.com — works for guests too
+        // GET /Orders/Track?number=HH-2026-000001 — shows the lookup form
+        [HttpGet]
+        public IActionResult Track(string? number)
+        {
+            ViewBag.Number = number;
+            return View(model: null);
+        }
+
+        // POST /Orders/Track — the email must match too, so order numbers alone cannot be used to browse orders.
+        // POST keeps the customer's email out of URLs and server logs.
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Track(string? number, string? email)
         {
             ViewBag.Number = number;
@@ -31,7 +41,6 @@ namespace HardwareHub.Controllers
                 return View(model: null);
 
             var order = await _orders.GetByOrderNumberAsync(number.Trim());
-            // The email must match too, so order numbers alone cannot be used to browse orders
             if (order == null || !string.Equals(order.CustomerEmail, email.Trim(), StringComparison.OrdinalIgnoreCase))
             {
                 ViewBag.NotFound = true;

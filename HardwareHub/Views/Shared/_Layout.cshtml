@@ -1,49 +1,134 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+@{
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    var isAdmin = User.IsInRole("Admin");
+    var area = ViewContext.RouteData.Values["area"] as string;
+}
+<!DOCTYPE html>
+<html lang="@Lang.Code" dir="@Lang.Dir">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - HardwareHub</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <title>@ViewData["Title"] | HardwareHub</title>
+    <meta name="description" content="@Lang.T("Electronic components, boards, sensors and tools. Cash on delivery across Egypt.", "مكونات إلكترونية ولوحات وحساسات وعدد. الدفع عند الاستلام في كل مصر.")" />
+    <meta name="theme-color" content="#1F5F4A" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&display=swap" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/HardwareHub.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">HardwareHub</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+    <a class="sr-only" href="#main">@Lang.T("Skip to content", "انتقل للمحتوى")</a>
+    <header class="site-header">
+        <div class="wrap">
+            <a class="brand" asp-area="" asp-controller="Home" asp-action="Index" aria-label="HardwareHub home">
+                <svg class="brand-chip" viewBox="0 0 38 30" aria-hidden="true">
+                    <g class="pin" fill="#8790A3">
+                        <rect x="7" y="0" width="3" height="4" /><rect x="14" y="0" width="3" height="4" /><rect x="21" y="0" width="3" height="4" /><rect x="28" y="0" width="3" height="4" />
+                        <rect x="7" y="26" width="3" height="4" /><rect x="14" y="26" width="3" height="4" /><rect x="21" y="26" width="3" height="4" /><rect x="28" y="26" width="3" height="4" />
+                    </g>
+                    <rect x="3" y="4" width="32" height="22" rx="2" fill="#14213D" />
+                    <circle cx="8" cy="9" r="1.8" fill="#D9A441" />
+                    <text x="19" y="19.5" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="10" fill="#F7F7F2">HH</text>
+                </svg>
+                <span>HardwareHub</span>
+            </a>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - HardwareHub - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <form class="search" role="search" method="get" asp-area="" asp-controller="Products" asp-action="Index">
+                <label for="q" class="sr-only">@Lang.T("Search parts", "ابحث عن قطعة")</label>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+                <input id="q" name="q" type="search" value="@Context.Request.Query["q"]" placeholder="@Lang.T("Search 400+ parts: ESP32, DHT22, 10k…", "ابحث في +400 قطعة: ESP32، DHT22…")" autocomplete="off" />
+            </form>
+
+            <nav class="nav" aria-label="@Lang.T("Main", "الرئيسية")">
+                <a asp-area="" asp-controller="Products" asp-action="Index">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1" /><path d="M3 12h18M9 8h6M9 16h6" /></svg>
+                    <span class="nav-text">@Lang.T("Catalog", "الكتالوج")</span>
+                </a>
+                <a asp-area="" asp-controller="Orders" asp-action="Track">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></svg>
+                    <span class="nav-text">@Lang.T("Track order", "تتبع طلبك")</span>
+                </a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @if (isAdmin)
+                    {
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><span>@Lang.T("Admin", "الإدارة")</span></a>
+                    }
+                    else
+                    {
+                        <a asp-area="" asp-controller="Orders" asp-action="Index"><span class="nav-text">@Lang.T("My orders", "طلباتي")</span></a>
+                    }
+                    <form method="post" asp-area="" asp-controller="Account" asp-action="Logout">
+                        <button type="submit" class="linklike">@Lang.T("Sign out", "خروج")</button>
+                    </form>
+                }
+                else
+                {
+                    <a asp-area="" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg>
+                        <span class="nav-text">@Lang.T("Sign in", "دخول")</span>
+                    </a>
+                }
+                <a class="lang-toggle" asp-area="" asp-controller="Culture" asp-action="Set" asp-route-lang="@(Lang.IsAr ? "en" : "ar")" asp-route-returnUrl="@returnUrl" lang="@(Lang.IsAr ? "en" : "ar")" title="@Lang.T("عربي", "English")">@Lang.T("ع", "EN")</a>
+                <a class="cart-link" asp-area="" asp-controller="Cart" asp-action="Index" aria-label="@Lang.T("Cart", "السلة")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 7H6.2" /><circle cx="9" cy="19.5" r="1.5" /><circle cx="17" cy="19.5" r="1.5" /></svg>
+                    <span class="nav-text">@Lang.T("Cart", "السلة")</span>
+                    <span class="cart-led" data-cart-count>@await Component.InvokeAsync("CartBadge")</span>
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    @if (area == "Admin")
+    {
+        var ctrl = ViewContext.RouteData.Values["controller"] as string;
+        <div class="admin-bar">
+            <div class="wrap">
+                <span class="tag">ADMIN</span>
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="@(ctrl == "Dashboard" ? "active" : "")">Dashboard</a>
+                <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="@(ctrl == "Orders" ? "active" : "")">Orders</a>
+                <a asp-area="Admin" asp-controller="Products" asp-action="Index" class="@(ctrl == "Products" ? "active" : "")">Products & stock</a>
+            </div>
+        </div>
+    }
+
+    <main id="main">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap">
+            <div>
+                <h2>HardwareHub</h2>
+                <p>@Lang.T("Components for makers, students and engineers in Egypt. Order online and pay cash when your parts arrive.", "مكونات للهواة والطلبة والمهندسين في مصر. اطلب أونلاين وادفع كاش لما القطع توصلك.")</p>
+            </div>
+            <div>
+                <h2>@Lang.T("Shop", "تسوق")</h2>
+                <ul>
+                    <li><a asp-area="" asp-controller="Products" asp-action="Index">@Lang.T("All parts", "كل القطع")</a></li>
+                    <li><a asp-area="" asp-controller="Products" asp-action="Index" asp-route-category="microcontrollers">@Lang.T("Boards", "اللوحات")</a></li>
+                    <li><a asp-area="" asp-controller="Products" asp-action="Index" asp-route-category="sensors">@Lang.T("Sensors", "الحساسات")</a></li>
+                    <li><a asp-area="" asp-controller="Products" asp-action="Index" asp-route-category="tools">@Lang.T("Tools", "العدد")</a></li>
+                </ul>
+            </div>
+            <div>
+                <h2>@Lang.T("Help", "مساعدة")</h2>
+                <ul>
+                    <li><a asp-area="" asp-controller="Orders" asp-action="Track">@Lang.T("Track an order", "تتبع طلب")</a></li>
+                    <li><a asp-area="" asp-controller="Cart" asp-action="Index">@Lang.T("Your cart", "سلتك")</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Privacy">@Lang.T("Privacy", "الخصوصية")</a></li>
+                </ul>
+            </div>
+            <div class="rev">
+                <span>HARDWAREHUB-MAIN  REV @DateTime.UtcNow.Year.@DateTime.UtcNow.Month.ToString("00")</span>
+                <span>&copy; @DateTime.UtcNow.Year HardwareHub</span>
+            </div>
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <div class="toast" role="status" aria-live="polite" data-toast><span class="dot"></span><span data-toast-text></span></div>
+
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

@@ -1,0 +1,38 @@
+@model Product
+@{
+    var stockClass = Model.StockQuantity == 0 ? "out" : Model.StockQuantity <= Model.LowStockThreshold ? "low" : "";
+    var stockText = Model.StockQuantity == 0 ? Lang.T("Out of stock", "نفذت الكمية")
+        : Model.StockQuantity <= Model.LowStockThreshold ? Lang.T($"{Model.StockQuantity} left", $"باقي {Model.StockQuantity}")
+        : Lang.T("In stock", "متوفر");
+}
+<article class="part" data-part>
+    <div class="part-figure">
+        @ComponentArt.Render(Model)
+        <span class="ref-tag" title="@Lang.T("Reference designator", "الرمز المرجعي")">@Model.Designator()</span>
+        <span class="stock-led @stockClass">@stockText</span>
+    </div>
+    <div class="part-body">
+        <span class="part-brand">@Model.Brand?.Name</span>
+        <h3><a href="/p/@Model.Slug">@Model.Name()</a></h3>
+        <ul class="spec-chips">
+            @foreach (var s in Model.KeySpecs())
+            {
+                <li>@s</li>
+            }
+        </ul>
+        <div class="part-foot">
+            <span class="price">@Lang.Money(Model.Price)</span>
+            @if (Model.StockQuantity > 0)
+            {
+                <form method="post" asp-area="" asp-controller="Cart" asp-action="Add" data-add-to-cart>
+                    <input type="hidden" name="productId" value="@Model.Id" />
+                    <input type="hidden" name="quantity" value="1" />
+                    <button type="submit" class="btn btn-small add-btn" aria-label="@Lang.T($"Add {Model.NameEn} to cart", $"أضف {Model.NameAr} للسلة")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                        <span>@Lang.T("Add", "أضف")</span>
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+</article>

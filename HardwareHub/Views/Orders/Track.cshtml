@@ -1,0 +1,39 @@
+@model Order?
+@{ ViewData["Title"] = Lang.T("Track an order", "تتبع طلب"); }
+<div class="wrap page">
+    <div class="page-head"><h1>@Lang.T("Track an order", "تتبع طلب")</h1></div>
+    @if (Model == null)
+    {
+        <div class="auth" style="margin-top:0">
+            <p class="muted">@Lang.T("Enter the order number from your confirmation email and the email you ordered with.", "اكتب رقم الطلب من إيميل التأكيد والإيميل اللي طلبت بيه.")</p>
+            @if (ViewBag.NotFound == true)
+            {
+                <div class="flash error" role="alert">@Lang.T("We couldn't find an order with that number and email. Check both and try again.", "مالقيناش طلب بالرقم والإيميل دول. راجعهم وجرّب تاني.")</div>
+            }
+            <form method="post" asp-action="Track">
+                <div class="field"><label for="number">@Lang.T("Order number", "رقم الطلب")</label><input id="number" name="number" value="@ViewBag.Number" placeholder="HH-2026-000001" dir="ltr" required /></div>
+                <div class="field"><label for="email">@Lang.T("Email", "الإيميل")</label><input id="email" name="email" type="email" value="@ViewBag.Email" dir="ltr" required /></div>
+                <button type="submit" class="btn">@Lang.T("Find my order", "دوّر على طلبي")</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="card-plain">
+            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+                <h2 class="mono" style="margin:0" data-order-number>@Model.OrderNumber</h2>
+                <span class="status status-@Model.Status" data-order-status>@Lang.StatusText(Model.Status)</span>
+            </div>
+            <partial name="_OrderTrack" model="Model" />
+            <table class="bom">
+                <tbody>
+                    @foreach (var i in Model.Items)
+                    {
+                        <tr><td>@(Lang.IsAr ? i.ProductNameAr : i.ProductNameEn) <span class="muted mono">×@i.Quantity</span></td><td class="num">@Lang.Money(i.UnitPrice * i.Quantity)</td></tr>
+                    }
+                    <tr><th>@Lang.T("Total", "الإجمالي")</th><th class="num">@Lang.Money(Model.TotalPrice)</th></tr>
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
