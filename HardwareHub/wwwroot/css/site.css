@@ -830,3 +830,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
   .schematic .pulse { display: none; }
   .schematic .led-light { opacity: 1; }
 }
+
+/* drawings and schematics never mirror in Arabic */
+.schematic, .part-art { direction: ltr; unicode-bidi: isolate; }

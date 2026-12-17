@@ -6,6 +6,7 @@ using HardwareHub.Data.Services;
 using HardwareHub.Helpers;
 using System.Globalization;
 using Microsoft.AspNetCore.Localization;
+using Microsoft.AspNetCore.DataProtection;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
@@ -36,6 +37,12 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<IAdminService, AdminService>();
+
+// Keep the key ring on disk: shared IIS hosts may not load a user profile, and lost keys
+// would sign everyone out and break every form after each app-pool restart.
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "keys")))
+    .SetApplicationName("HardwareHub");
 
 var app = builder.Build();
 

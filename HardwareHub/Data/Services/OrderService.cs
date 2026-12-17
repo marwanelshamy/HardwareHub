@@ -56,7 +56,8 @@ namespace HardwareHub.Data.Services
                 // 2. Build the order with a snapshot of names and prices
                 var order = new Order
                 {
-                    OrderNumber = "TMP-" + Guid.NewGuid().ToString("N"),
+                    // Temporary unique value (column is 30 chars); replaced by HH-yyyy-nnnnnn below in the same transaction
+                    OrderNumber = "TMP-" + Guid.NewGuid().ToString("N")[..24],
                     UserId = userId,
                     CustomerName = model.CustomerName,
                     CustomerEmail = model.CustomerEmail,

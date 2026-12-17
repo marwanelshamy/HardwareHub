@@ -45,7 +45,8 @@ namespace HardwareHub.Data.Services
                 message.Subject = subject;
                 message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
 
-                using var client = new SmtpClient();
+                // Short timeout: a blocked SMTP port must not hang checkout (the order is already saved)
+                using var client = new SmtpClient { Timeout = 15000 };
                 await client.ConnectAsync(
                     _settings.SmtpHost, _settings.SmtpPort, SecureSocketOptions.Auto);
 

@@ -1,0 +1,26 @@
+{
+  "//": "COPY to appsettings.Production.json ON THE SERVER ONLY (MonsterASP File Manager) and fill in real values. That filename is gitignored.",
+
+  "ConnectionStrings": {
+    "conString": "Server=REPLACE.databaseasp.net;Database=REPLACE;User Id=REPLACE;Password=REPLACE;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"
+  },
+
+  "Email": {
+    "SmtpHost": "smtp.gmail.com",
+    "SmtpPort": 587,
+    "SmtpUser": "your-store@gmail.com",
+    "SmtpPassword": "REPLACE_WITH_GMAIL_APP_PASSWORD_16_CHARS",
+    "FromName": "HardwareHub",
+    "FromAddress": "your-store@gmail.com",
+    "AdminNotifyAddress": "owner@example.com",
+    "PickupDirectory": ""
+  },
+
+  "Seed": {
+    "AdminEmail": "admin@hardwarehub.com",
+    "AdminPassword": "REPLACE_8_PLUS_CHARS_Upper_lower_digit_symbol"
+  },
+
+  "//AllowedHosts": "Must match the hostname the site is served on, or every request is rejected.",
+  "AllowedHosts": "hardwarehub.runasp.net"
+}
