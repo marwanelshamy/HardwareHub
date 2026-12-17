@@ -13,3 +13,6 @@ appsettings.Production.json
 HardwareHub/wwwroot/uploads/*
 !HardwareHub/wwwroot/uploads/.gitkeep
 App_Data/
+
+publish/
+HardwareHub-upload.zip

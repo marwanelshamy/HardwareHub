@@ -24,6 +24,9 @@ The database is created and migrated on first start. In Development, emails are 
 
 ## Deploy to MonsterASP.NET
 
+Quick way (manual upload): run `powershell -ExecutionPolicy Bypass -File .\package.ps1`. It builds the site into
+`HardwareHub-upload.zip`; upload that to the site's `wwwroot` in the MonsterASP File Manager and Extract it, then do step 4.
+
 1. In the MonsterASP panel, create a website (.NET 10) and an **MS SQL** database. Note the connection details.
 2. Download the website's **Web Deploy publish profile** (`.publishsettings`).
 3. Publish: in Visual Studio, *Publish → Import Profile* and pick that file; or from the command line:
@@ -37,6 +40,9 @@ The database is created and migrated on first start. In Development, emails are 
    - `Seed:AdminPassword`: the first admin's password (created on first start)
    - `AllowedHosts`: your site's hostname, e.g. `hardwarehub.runasp.net`
 5. Restart the site. Tables are migrated and the catalog is seeded automatically on first start.
+
+If a settings value is missing or the database can't be reached, the site shows a setup page that says which one.
+Once it runs, open `/health`: it shows whether the database is connected, how many parts are loaded and whether email is configured.
 
 If the site does not start, set `stdoutLogEnabled="true"` in `web.config`, reload, and read `logs/stdout*`.
 If emails are not arriving, check the log for SMTP errors: some hosts block outbound port 587, in which case use the host's SMTP relay.
