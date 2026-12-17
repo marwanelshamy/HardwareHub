@@ -1,0 +1,96 @@
+@model AuthBoardModel
+@using System.Globalization
+@{
+    // Board geometry (viewBox 420 x 560): connectors on the left, U1 in the middle, edge fingers at the bottom
+    var n = Model.Nodes.Count;
+    var top = 150.0;
+    var gap = n <= 2 ? 110.0 : 72.0;
+    var chipX = 236.0; var chipY = 196.0; var chipW = 128.0; var chipH = 168.0;
+    string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+    var ready = Lang.T("READY", "جاهز"); var wait = Lang.T("WAITING", "مستني"); var boot = Lang.T("BOOTING", "بيشتغل"); var fault = Lang.T("FAULT", "عطل");
+}
+<div class="board-tilt" data-board-tilt>
+<svg class="auth-board @(Model.Fault ? "fault" : "")" viewBox="0 0 420 560" role="img" aria-label="@Lang.T("A circuit board that powers up as you fill in the form", "بوردة بتشتغل وانت بتملا البيانات")" data-auth-board
+     data-s-ready="@ready" data-s-wait="@wait" data-s-boot="@boot" data-s-fault="@fault">
+    <defs>
+        <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="4" result="b" />
+            <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+        <pattern id="vias" width="28" height="28" patternUnits="userSpaceOnUse">
+            <circle cx="14" cy="14" r="1.3" fill="rgba(255,255,255,.07)" />
+        </pattern>
+        <linearGradient id="chipSheen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2A2F3A" /><stop offset=".5" stop-color="#1A1E26" /><stop offset="1" stop-color="#23272F" />
+        </linearGradient>
+    </defs>
+
+    <rect class="pcb" x="10" y="10" width="400" height="540" rx="18" />
+    <rect x="10" y="10" width="400" height="540" rx="18" fill="url(#vias)" />
+    <rect class="pcb-edge" x="18" y="18" width="384" height="524" rx="12" />
+
+    @foreach (var (hx, hy) in new[] { (36, 36), (384, 36), (36, 524), (384, 524) })
+    {
+        <circle class="hole" cx="@hx" cy="@hy" r="9" /><circle cx="@hx" cy="@hy" r="4.5" fill="#0E1626" />
+    }
+
+    <text class="silk silk-title" x="56" y="46">HardwareHub</text>
+    <text class="silk silk-small" x="56" y="64">@(Model.Kind == "login" ? "HH-AUTH-01" : "HH-AUTH-02") REV 2026.12</text>
+
+    @* power LED *@
+    <g class="pwr" transform="translate(352 54)">
+        <rect x="-11" y="-7" width="22" height="14" rx="2" class="led-pad" />
+        <circle r="5.5" class="led" />
+        <text class="silk silk-small" x="0" y="24" text-anchor="middle">PWR</text>
+    </g>
+
+    @* traces and connectors, one per field *@
+    @for (var i = 0; i < n; i++)
+    {
+        var y = top + i * gap;
+        var pinY = chipY + 24 + i * ((chipH - 48) / Math.Max(1, n - 1));
+        if (n == 1) pinY = chipY + chipH / 2;
+        var bend = 150 + i * 14;
+        var d = $"M 96 {F(y)} H {F(bend)} V {F(pinY)} H {F(chipX)}";
+        <path class="trace" d="@d" pathLength="100" style="--i:@i" />
+        <path class="current" d="@d" pathLength="100" data-trace="@i" />
+        <g class="node" data-node="@i" transform="translate(56 @F(y))">
+            <rect class="header" x="-22" y="-13" width="44" height="26" rx="3" />
+            <rect class="pin-pad" x="-15" y="-6" width="12" height="12" rx="1" />
+            <rect class="pin-pad" x="3" y="-6" width="12" height="12" rx="1" />
+            <circle class="led" cx="34" cy="0" r="5" />
+            <text class="silk silk-ref" x="-22" y="-20">J@(i + 1)</text>
+            <text class="silk silk-small" x="-22" y="28">@Model.Nodes[i].Label</text>
+        </g>
+        <circle class="pin-dot" cx="@F(chipX - 2)" cy="@F(pinY)" r="3" />
+    }
+
+    @* the chip *@
+    <g class="chip">
+        @for (var p = 0; p < 7; p++)
+        {
+            var py = chipY + 18 + p * ((chipH - 36) / 6);
+            <rect class="leg" x="@F(chipX + chipW)" y="@F(py - 3)" width="10" height="6" rx="1" />
+            <rect class="leg" x="@F(chipX - 10)" y="@F(py - 3)" width="10" height="6" rx="1" />
+        }
+        <rect x="@F(chipX)" y="@F(chipY)" width="@F(chipW)" height="@F(chipH)" rx="6" fill="url(#chipSheen)" class="chip-body" />
+        <circle cx="@F(chipX + 14)" cy="@F(chipY + 14)" r="4" fill="#3A404C" />
+        <text class="chip-ref" x="@F(chipX + chipW - 12)" y="@F(chipY + 20)" text-anchor="end">U1</text>
+        <text class="chip-logo" x="@F(chipX + chipW / 2)" y="@F(chipY + chipH / 2 + 4)" text-anchor="middle">HH</text>
+        <text class="chip-status" x="@F(chipX + chipW / 2)" y="@F(chipY + chipH / 2 + 30)" text-anchor="middle" data-chip-status>@(Model.Fault ? fault : wait)</text>
+        <rect class="chip-scan" x="@F(chipX + 6)" y="@F(chipY + chipH - 20)" width="@F(chipW - 12)" height="4" rx="2" />
+    </g>
+
+    @* chip to the edge connector: lights up when the board is ready *@
+    @for (var k = 0; k < 5; k++)
+    {
+        var sx = chipX + chipW + 10;
+        var sy = chipY + 18 + (k + 1) * ((chipH - 36) / 6);
+        var fx = 120 + k * 46;
+        var d2 = $"M {F(sx)} {F(sy)} H {F(372 - k * 6)} V {F(410 + k * 8)} H {F(fx)} V 500";
+        <path class="trace out" d="@d2" pathLength="100" style="--i:@(k + n)" />
+        <path class="current out" d="@d2" pathLength="100" />
+        <rect class="finger" x="@F(fx - 10)" y="500" width="20" height="38" rx="3" />
+    }
+</svg>
+</div>

@@ -155,6 +155,85 @@
     if (searchInput) { e.preventDefault(); searchInput.focus(); searchInput.select(); }
   });
 
+  // ---------- sign in / register: the board powers up as the form fills ----------
+  const authStage = document.querySelector("[data-auth]");
+  if (authStage) {
+    const board = authStage.querySelector("[data-auth-board]");
+    const form = authStage.querySelector("[data-auth-form]");
+    const status = board.querySelector("[data-chip-status]");
+    const jacks = [...form.querySelectorAll(".auth-jack")];
+    const nodeOf = (i) => board.querySelector(`.node[data-node="${i}"]`);
+    const traceOf = (i) => board.querySelector(`.current[data-trace="${i}"]`);
+    const pw = form.querySelector('[data-check="newpass"]');
+    const rules = (v) => [v.length >= 8, /\d/.test(v), /[A-Z]/.test(v), /[a-z]/.test(v), /[^A-Za-z0-9]/.test(v)];
+    const checks = {
+      email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v),
+      required: (v) => v.length > 0,
+      name: (v) => v.trim().length >= 2,
+      newpass: (v) => rules(v).every(Boolean),
+      confirm: (v) => v.length > 0 && pw && v === pw.value
+    };
+    const setStatus = (key) => { status.textContent = board.dataset["s" + key[0].toUpperCase() + key.slice(1)]; };
+
+    // errors the server sent back light the matching LED red
+    jacks.forEach((j) => {
+      const err = j.querySelector(".field-validation-error");
+      if (err && err.textContent.trim()) { j.classList.add("err"); nodeOf(j.dataset.node).classList.add("err"); }
+    });
+    if (board.classList.contains("fault") && !reduceMotion) form.classList.add("shake");
+
+    function evaluate(touched) {
+      let all = true;
+      jacks.forEach((j) => {
+        const input = j.querySelector("[data-check]");
+        const ok = checks[input.dataset.check](input.value);
+        const i = j.dataset.node, node = nodeOf(i);
+        if (ok || touched === input) { j.classList.remove("err"); node.classList.remove("err"); }
+        j.classList.toggle("on", ok); node.classList.toggle("on", ok); traceOf(i).classList.toggle("live", ok);
+        all = all && ok;
+      });
+      board.classList.toggle("ready", all);
+      authStage.classList.toggle("is-ready", all);
+      if (all) { board.classList.remove("fault"); setStatus("ready"); }
+      else if (!board.classList.contains("fault")) setStatus("wait");
+    }
+
+    form.addEventListener("input", (e) => {
+      if (e.target === pw) {
+        const level = rules(pw.value).filter(Boolean).length;
+        const meter = form.querySelector("[data-pw-meter]"), text = form.querySelector("[data-pw-text]");
+        meter.dataset.level = pw.value ? level : 0;
+        text.textContent = text.dataset["t" + (!pw.value ? 0 : level <= 2 ? 1 : level === 3 ? 2 : level === 4 ? 3 : 4)];
+      }
+      evaluate(e.target);
+    });
+    form.addEventListener("focusin", (e) => { const j = e.target.closest(".auth-jack"); if (j) nodeOf(j.dataset.node).classList.add("probe"); });
+    form.addEventListener("focusout", (e) => { const j = e.target.closest(".auth-jack"); if (j) nodeOf(j.dataset.node).classList.remove("probe"); });
+    form.addEventListener("submit", () => { board.classList.add("booting"); setStatus("boot"); });
+    form.querySelectorAll("[data-pw-toggle]").forEach((btn) => btn.addEventListener("click", () => {
+      const input = btn.parentElement.querySelector("input");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", String(show));
+    }));
+    // autofilled browsers fill the fields without an input event
+    evaluate(); setTimeout(evaluate, 600);
+
+    // the board leans toward the pointer and a soft light follows it
+    const panel = authStage.querySelector(".auth-board-panel");
+    if (!reduceMotion && matchMedia("(pointer: fine)").matches) {
+      authStage.addEventListener("pointermove", (e) => {
+        const r = panel.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        panel.style.setProperty("--mx", (x * 100).toFixed(1) + "%");
+        panel.style.setProperty("--my", (y * 100).toFixed(1) + "%");
+        board.style.setProperty("--rx", ((Math.min(Math.max(x, 0), 1) - .5) * 10).toFixed(2) + "deg");
+        board.style.setProperty("--ry", ((.5 - Math.min(Math.max(y, 0), 1)) * 8).toFixed(2) + "deg");
+      });
+      authStage.addEventListener("pointerleave", () => { board.style.setProperty("--rx", "0deg"); board.style.setProperty("--ry", "0deg"); });
+    }
+  }
+
   // ---------- the parts box drawer ----------
   const drawer = document.querySelector("[data-box-drawer]");
   const boxBody = drawer && drawer.querySelector("[data-box-body]");

@@ -1,34 +1,62 @@
 @model RegisterViewModel
-@{ ViewData["Title"] = Lang.T("Create an account", "إنشاء حساب"); }
-<div class="wrap">
-    <div class="auth">
-        <h1>@Lang.T("Create an account", "إنشاء حساب")</h1>
-        <p class="muted">@Lang.T("Your guest cart comes with you.", "سلتك هتفضل معاك.")</p>
-        <form method="post" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl">
-            <div asp-validation-summary="ModelOnly" class="validation-summary-errors" role="alert"></div>
-            <div class="field">
-                <label asp-for="FullName">@Lang.T("Full name", "الاسم بالكامل")</label>
-                <input asp-for="FullName" autocomplete="name" />
+@{
+    ViewData["Title"] = Lang.T("Create an account", "إنشاء حساب");
+    var fault = !ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0;
+    var board = new AuthBoardModel("register", new[]
+    {
+        new AuthBoardNode(nameof(RegisterViewModel.FullName), Lang.T("NAME", "الاسم")),
+        new AuthBoardNode(nameof(RegisterViewModel.Email), Lang.T("EMAIL", "الإيميل")),
+        new AuthBoardNode(nameof(RegisterViewModel.Password), Lang.T("PASSWORD", "كلمة السر")),
+        new AuthBoardNode(nameof(RegisterViewModel.ConfirmPassword), Lang.T("REPEAT", "تأكيد"))
+    }, fault);
+}
+<div class="auth-stage" data-auth>
+    <section class="auth-board-panel">
+        <partial name="_AuthBoard" model="board" />
+        <p class="board-caption">@Lang.T("Four connectors, four LEDs. Light them all to build your account.", "أربع كونيكتورات وأربع ليدات. نوّرهم كلهم وحسابك يتعمل.")</p>
+    </section>
+
+    <section class="auth-form-panel">
+        <h1>@Lang.T("Build your account", "ركّب حسابك")</h1>
+        <p class="lead">@Lang.T("Takes a minute. Your parts box comes with you.", "دقيقة واحدة. وبوكس القطع بتاعك هيفضل معاك.")</p>
+
+        <form method="post" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl" novalidate data-auth-form>
+            <div asp-validation-summary="ModelOnly" class="auth-alert" role="alert"></div>
+            <div class="field auth-jack" data-node="0">
+                <label asp-for="FullName"><span class="pin">J1</span>@Lang.T("Full name", "الاسم بالكامل")</label>
+                <input asp-for="FullName" autocomplete="name" data-check="name" />
                 <span asp-validation-for="FullName" class="field-validation-error"></span>
             </div>
-            <div class="field">
-                <label asp-for="Email">@Lang.T("Email", "الإيميل")</label>
-                <input asp-for="Email" type="email" autocomplete="email" dir="ltr" />
+            <div class="field auth-jack" data-node="1">
+                <label asp-for="Email"><span class="pin">J2</span>@Lang.T("Email", "الإيميل")</label>
+                <input asp-for="Email" type="email" autocomplete="email" dir="ltr" data-check="email" />
                 <span asp-validation-for="Email" class="field-validation-error"></span>
             </div>
-            <div class="field">
-                <label asp-for="Password">@Lang.T("Password", "كلمة السر")</label>
-                <input asp-for="Password" autocomplete="new-password" dir="ltr" />
-                <span class="hint">@Lang.T("At least 8 characters, with a number, an uppercase letter and a symbol.", "8 حروف على الأقل، فيهم رقم وحرف كابيتال ورمز.")</span>
+            <div class="field auth-jack" data-node="2">
+                <label asp-for="Password"><span class="pin">J3</span>@Lang.T("Password", "كلمة السر")</label>
+                <div class="pw-wrap">
+                    <input asp-for="Password" autocomplete="new-password" dir="ltr" data-check="newpass" aria-describedby="pw-meter-text" />
+                    <button type="button" class="pw-toggle" data-pw-toggle aria-pressed="false" aria-label="@Lang.T("Show password", "اظهر كلمة السر")"><span class="slide" aria-hidden="true"></span></button>
+                </div>
+                <div class="pw-meter" data-pw-meter aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+                <span class="hint" id="pw-meter-text" data-pw-text
+                      data-t0="@Lang.T("8+ characters, a number, an uppercase letter and a symbol.", "8 حروف أو أكتر، فيهم رقم وحرف كابيتال ورمز.")"
+                      data-t1="@Lang.T("Weak: keep going.", "ضعيفة: كمّل.")"
+                      data-t2="@Lang.T("Getting there.", "قربت.")"
+                      data-t3="@Lang.T("Almost: one rule left.", "فاضل شرط واحد.")"
+                      data-t4="@Lang.T("Strong. All five LEDs on.", "قوية. الخمس ليدات نوّروا.")">@Lang.T("8+ characters, a number, an uppercase letter and a symbol.", "8 حروف أو أكتر، فيهم رقم وحرف كابيتال ورمز.")</span>
                 <span asp-validation-for="Password" class="field-validation-error"></span>
             </div>
-            <div class="field">
-                <label asp-for="ConfirmPassword">@Lang.T("Repeat password", "كرر كلمة السر")</label>
-                <input asp-for="ConfirmPassword" autocomplete="new-password" dir="ltr" />
+            <div class="field auth-jack" data-node="3">
+                <label asp-for="ConfirmPassword"><span class="pin">J4</span>@Lang.T("Repeat password", "كرر كلمة السر")</label>
+                <input asp-for="ConfirmPassword" autocomplete="new-password" dir="ltr" data-check="confirm" />
                 <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
             </div>
-            <button type="submit" class="btn">@Lang.T("Create account", "اعمل الحساب")</button>
+            <button type="submit" class="btn btn-gold btn-power" data-power-btn>
+                <span class="power-icon" aria-hidden="true"></span>@Lang.T("Create account", "اعمل الحساب")
+            </button>
         </form>
-        <p class="switch">@Lang.T("Already have one?", "عندك حساب؟") <a asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl">@Lang.T("Sign in", "سجّل دخول")</a></p>
-    </div>
+
+        <p class="auth-switch">@Lang.T("Already have one?", "عندك حساب؟") <a asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl">@Lang.T("Sign in", "سجّل دخول")</a></p>
+    </section>
 </div>
