@@ -235,6 +235,10 @@ namespace HardwareHub.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Courier")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -279,6 +283,10 @@ namespace HardwareHub.Migrations
                     b.Property<decimal>("TotalPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TrackingNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -339,6 +347,34 @@ namespace HardwareHub.Migrations
                     b.HasIndex("ProductId");
 
                     b.ToTable("OrderItems");
+                });
+
+            modelBuilder.Entity("HardwareHub.Models.OrderStatusEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("OrderStatusEvents");
                 });
 
             modelBuilder.Entity("HardwareHub.Models.Product", b =>
@@ -653,6 +689,17 @@ namespace HardwareHub.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("HardwareHub.Models.OrderStatusEvent", b =>
+                {
+                    b.HasOne("HardwareHub.Models.Order", "Order")
+                        .WithMany("Events")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("HardwareHub.Models.Product", b =>
                 {
                     b.HasOne("HardwareHub.Models.Brand", "Brand")
@@ -753,6 +800,8 @@ namespace HardwareHub.Migrations
 
             modelBuilder.Entity("HardwareHub.Models.Order", b =>
                 {
+                    b.Navigation("Events");
+
                     b.Navigation("Items");
                 });
 

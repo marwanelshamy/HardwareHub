@@ -1,7 +1,20 @@
-@{ ViewData["Title"] = Lang.T("Not found", "مش موجود"); }
+@{
+    var code = ViewBag.Code as int? ?? 404;
+    var missing = code == 404;
+    ViewData["Title"] = missing ? Lang.T("Not found", "مش موجود") : Lang.T("Try again", "جرّب تاني");
+}
 <div class="wrap page"><div class="empty">
-    <h1 class="mono" style="font-size:var(--t-5)">404</h1>
-    <h2>@Lang.T("This drawer is empty", "الدرج ده فاضي")</h2>
-    <p>@Lang.T("The page or part you're looking for doesn't exist anymore. Search the catalog instead.", "الصفحة أو القطعة اللي بتدور عليها مش موجودة. دوّر في الكتالوج.")</p>
-    <a class="btn" href="/Products">@Lang.T("Open the catalog", "افتح الكتالوج")</a>
+    <h1 class="mono" style="font-size:var(--t-5)">@code</h1>
+    @if (missing)
+    {
+        <h2>@Lang.T("This drawer is empty", "الدرج ده فاضي")</h2>
+        <p>@Lang.T("The page or part you're looking for doesn't exist anymore. Search the catalog instead.", "الصفحة أو القطعة اللي بتدور عليها مش موجودة. دوّر في الكتالوج.")</p>
+        <a class="btn" href="/Products">@Lang.T("Open the catalog", "افتح الكتالوج")</a>
+    }
+    else
+    {
+        <h2>@Lang.T("That form expired", "الفورم ده انتهت صلاحيته")</h2>
+        <p>@Lang.T("This usually happens after going back or leaving a page open for a long time. Reload the page and send it again.", "ده بيحصل غالبًا لما ترجع لصفحة قديمة أو تسيبها مفتوحة كتير. اعمل تحديث للصفحة وابعت تاني.")</p>
+        <a class="btn" href="/">@Lang.T("Back to the store", "ارجع للمتجر")</a>
+    }
 </div></div>

@@ -48,6 +48,15 @@ namespace HardwareHub.Models
 
         public DateTime? UpdatedAt { get; set; }
 
+        // Filled in by the admin when the order ships
+        [StringLength(60)]
+        public string? Courier { get; set; }
+
+        [StringLength(60)]
+        public string? TrackingNumber { get; set; }
+
+        public ICollection<OrderStatusEvent> Events { get; set; } = new List<OrderStatusEvent>();
+
         public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     }
 }

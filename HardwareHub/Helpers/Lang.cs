@@ -32,6 +32,19 @@ namespace HardwareHub.Helpers
         };
 
         public static string StatusText(Models.Enums.OrderStatus s) => StatusText(s, IsAr);
+
+        // Store times are UTC; customers read them in Egypt time
+        private static readonly TimeZoneInfo Cairo = FindCairo();
+        private static TimeZoneInfo FindCairo()
+        {
+            foreach (var id in new[] { "Africa/Cairo", "Egypt Standard Time" })
+                if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var tz)) return tz;
+            return TimeZoneInfo.Utc;
+        }
+
+        public static string LocalTime(DateTime utc) =>
+            TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Cairo)
+                .ToString("d MMM yyyy, h:mm tt", CultureInfo.GetCultureInfo(IsAr ? "ar-EG" : "en-GB"));
     }
 
     public static class ProductExtensions

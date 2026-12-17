@@ -1,16 +1,59 @@
 @model Order
-@if (Model.Status == OrderStatus.Cancelled)
-{
-    <div class="flash error">@Lang.T("This order was cancelled.", "الطلب ده اتلغى.")</div>
+@{
+    // Latest time each status was reached; orders placed before tracking existed fall back to CreatedAt / UpdatedAt
+    var reached = Model.Events
+        .GroupBy(e => e.Status)
+        .ToDictionary(g => g.Key, g => g.OrderByDescending(e => e.CreatedAt).First());
+    DateTime? When(OrderStatus s) =>
+        reached.TryGetValue(s, out var e) ? e.CreatedAt
+        : s == OrderStatus.Pending ? Model.CreatedAt
+        : s == Model.Status ? Model.UpdatedAt : null;
+
+    var cancelled = Model.Status == OrderStatus.Cancelled;
+    var steps = new List<OrderStatus> { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipped, OrderStatus.Delivered };
+    if (cancelled)
+    {
+        // show the path up to where it stopped, then the cancellation
+        steps = steps.Where(s => s == OrderStatus.Pending || reached.ContainsKey(s)).ToList();
+        steps.Add(OrderStatus.Cancelled);
+    }
+
+    string Hint(OrderStatus s) => s switch
+    {
+        OrderStatus.Pending => Lang.T("We received your order.", "استلمنا طلبك."),
+        OrderStatus.Confirmed => Lang.T("Stock checked, your parts are being packed.", "راجعنا المخزن وبنجهز القطع."),
+        OrderStatus.Shipped => Lang.T("On the way to your address.", "في الطريق لعنوانك."),
+        OrderStatus.Delivered => Lang.T("Delivered and paid in cash.", "اتسلّم واتدفع كاش."),
+        _ => Lang.T("This order was cancelled. Any reserved parts went back on the shelf.", "الطلب اتلغى، والقطع رجعت المخزن.")
+    };
 }
-else
-{
-    var steps = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipped, OrderStatus.Delivered };
-    <ol class="track" style="margin:2rem 0 1rem">
-        @foreach (var s in steps)
-        {
-            var cls = s < Model.Status ? "done" : s == Model.Status ? "done current" : "";
-            <li class="@cls"><h3>@Lang.StatusText(s)</h3></li>
-        }
-    </ol>
-}
+<ol class="timeline" data-timeline>
+    @foreach (var s in steps)
+    {
+        var at = When(s);
+        var done = s <= Model.Status || (cancelled && at != null);
+        var current = s == Model.Status;
+        <li class="@(done ? "done" : "") @(current ? "current" : "") @(s == OrderStatus.Cancelled ? "cancelled" : "")" data-step="@s">
+            <span class="dot" aria-hidden="true"></span>
+            <div>
+                <h3>@Lang.StatusText(s)@if (current) { <span class="sr-only"> (@Lang.T("current", "الحالية"))</span> }</h3>
+                @if (done && at != null)
+                {
+                    <time datetime="@at.Value.ToString("o")">@Lang.LocalTime(at.Value)</time>
+                }
+                <p>@(done ? Hint(s) : Lang.T("Not yet", "لسه"))</p>
+                @if (reached.TryGetValue(s, out var ev) && !string.IsNullOrWhiteSpace(ev.Note))
+                {
+                    <p class="note">@ev.Note</p>
+                }
+                @if (s == OrderStatus.Shipped && done && (Model.Courier != null || Model.TrackingNumber != null))
+                {
+                    <div class="courier" data-courier>
+                        @if (Model.Courier != null) { <span>@Lang.T("Courier", "شركة الشحن"): <strong>@Model.Courier</strong></span> }
+                        @if (Model.TrackingNumber != null) { <span>@Lang.T("Tracking number", "رقم الشحنة"): <strong class="mono" dir="ltr">@Model.TrackingNumber</strong></span> }
+                    </div>
+                }
+            </div>
+        </li>
+    }
+</ol>

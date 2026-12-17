@@ -30,10 +30,12 @@ namespace HardwareHub.Controllers
 
         public IActionResult Privacy() => View();
 
-        [Route("/not-found")]
-        public IActionResult NotFoundPage()
+        // Friendly page for error status codes (404 missing page, 400 expired form, ...)
+        [Route("/status/{code:int}")]
+        public IActionResult StatusPage(int code)
         {
-            Response.StatusCode = 404;
+            Response.StatusCode = code;
+            ViewBag.Code = code;
             return View("NotFound");
         }
 

@@ -12,28 +12,39 @@
             }
             <form method="post" asp-action="Track">
                 <div class="field"><label for="number">@Lang.T("Order number", "رقم الطلب")</label><input id="number" name="number" value="@ViewBag.Number" placeholder="HH-2026-000001" dir="ltr" required /></div>
-                <div class="field"><label for="email">@Lang.T("Email", "الإيميل")</label><input id="email" name="email" type="email" value="@ViewBag.Email" dir="ltr" required /></div>
+                <div class="field"><label for="email">@Lang.T("Email", "الإيميل")</label><input id="email" name="email" type="email" value="@ViewBag.Email" dir="ltr" required autocomplete="email" /></div>
                 <button type="submit" class="btn">@Lang.T("Find my order", "دوّر على طلبي")</button>
             </form>
         </div>
     }
     else
     {
-        <div class="card-plain">
-            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
-                <h2 class="mono" style="margin:0" data-order-number>@Model.OrderNumber</h2>
-                <span class="status status-@Model.Status" data-order-status>@Lang.StatusText(Model.Status)</span>
-            </div>
-            <partial name="_OrderTrack" model="Model" />
-            <table class="bom">
-                <tbody>
-                    @foreach (var i in Model.Items)
-                    {
-                        <tr><td>@(Lang.IsAr ? i.ProductNameAr : i.ProductNameEn) <span class="muted mono">×@i.Quantity</span></td><td class="num">@Lang.Money(i.UnitPrice * i.Quantity)</td></tr>
-                    }
-                    <tr><th>@Lang.T("Total", "الإجمالي")</th><th class="num">@Lang.Money(Model.TotalPrice)</th></tr>
-                </tbody>
-            </table>
+        <div class="track-layout">
+            <section class="card-plain" aria-labelledby="order-title">
+                <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+                    <h2 id="order-title" class="mono" style="margin:0" data-order-number>@Model.OrderNumber</h2>
+                    <span class="status status-@Model.Status" data-order-status>@Lang.StatusText(Model.Status)</span>
+                </div>
+                <p class="muted" style="margin:.35rem 0 0">@Lang.T("Placed", "اتطلب") @Lang.LocalTime(Model.CreatedAt)</p>
+                <partial name="_OrderTrack" model="Model" />
+            </section>
+            <section aria-label="@Lang.T("Order contents", "محتوى الطلب")">
+                <table class="bom">
+                    <caption>@Lang.T("What's in the box", "اللي في الكرتونة")</caption>
+                    <tbody>
+                        @foreach (var i in Model.Items)
+                        {
+                            <tr><td>@(Lang.IsAr ? i.ProductNameAr : i.ProductNameEn) <span class="muted mono">×@i.Quantity</span></td><td class="num">@Lang.Money(i.UnitPrice * i.Quantity)</td></tr>
+                        }
+                        <tr><th>@Lang.T("Total, cash on delivery", "الإجمالي، كاش عند الاستلام")</th><th class="num">@Lang.Money(Model.TotalPrice)</th></tr>
+                    </tbody>
+                </table>
+                <div class="card-plain" style="margin-top:1rem">
+                    <h3 style="font-size:1rem">@Lang.T("Delivering to", "التوصيل على")</h3>
+                    <p style="margin:0">@Model.CustomerName<br />@Model.Address, @Model.City</p>
+                </div>
+                <p style="margin-top:1rem"><a href="/Orders/Track">@Lang.T("Track another order", "تتبع طلب تاني")</a></p>
+            </section>
         </div>
     }
 </div>

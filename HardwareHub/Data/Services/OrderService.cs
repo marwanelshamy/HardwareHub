@@ -1,4 +1,4 @@
-﻿using HardwareHub.Models;
+using HardwareHub.Models;
 using HardwareHub.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
@@ -84,6 +84,9 @@ namespace HardwareHub.Data.Services
 
                 order.TotalPrice = order.Items.Sum(i => i.Quantity * i.UnitPrice);
 
+                // First point on the tracking timeline
+                order.Events.Add(new OrderStatusEvent { Status = Models.Enums.OrderStatus.Pending, CreatedAt = order.CreatedAt });
+
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
@@ -111,6 +114,7 @@ namespace HardwareHub.Data.Services
         {
             return await _context.Orders
                 .Include(o => o.Items)
+                .Include(o => o.Events)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
         }
@@ -119,6 +123,7 @@ namespace HardwareHub.Data.Services
         {
             return await _context.Orders
                 .Include(o => o.Items)
+                .Include(o => o.Events)
                 .Where(o => o.UserId == userId)
                 .OrderByDescending(o => o.CreatedAt)
                 .AsNoTracking()

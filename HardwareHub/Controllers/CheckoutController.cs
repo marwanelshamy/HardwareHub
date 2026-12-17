@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Claims;
 using HardwareHub.Data.Services;
 using HardwareHub.Helpers;
@@ -71,7 +71,8 @@ namespace HardwareHub.Controllers
             var order = result.Order;
 
             // The order is already saved. Emails never throw, so a mail problem cannot undo it.
-            var (customerSubject, customerBody) = OrderEmailBuilder.BuildCustomerEmail(order);
+            var trackUrl = $"{Request.Scheme}://{Request.Host}/Orders/Track?number={Uri.EscapeDataString(order.OrderNumber)}";
+            var (customerSubject, customerBody) = OrderEmailBuilder.BuildCustomerEmail(order, trackUrl);
             await _emailService.SendAsync(order.CustomerEmail, customerSubject, customerBody);
 
             var (adminSubject, adminBody) = OrderEmailBuilder.BuildAdminEmail(order);

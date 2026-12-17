@@ -27,7 +27,7 @@ namespace HardwareHub.Data.Services
         Task<DashboardStats> GetDashboardAsync();
         Task<List<Order>> GetOrdersAsync(OrderStatus? status);
         Task<Order?> GetOrderAsync(int id);
-        Task<StatusChangeResult> ChangeStatusAsync(int orderId, OrderStatus newStatus);
+        Task<StatusChangeResult> ChangeStatusAsync(int orderId, OrderStatus newStatus, string? courier, string? trackingNumber, string? note, string trackUrl);
         Task<List<Product>> GetProductsAsync(string? q);
         Task<bool> UpdateProductAsync(int id, decimal price, int stock, bool isActive, bool isFeatured);
     }
@@ -84,11 +84,11 @@ namespace HardwareHub.Data.Services
 
         public async Task<Order?> GetOrderAsync(int id)
         {
-            return await _context.Orders.AsNoTracking().Include(o => o.Items)
+            return await _context.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.Events)
                 .FirstOrDefaultAsync(o => o.Id == id);
         }
 
-        public async Task<StatusChangeResult> ChangeStatusAsync(int orderId, OrderStatus newStatus)
+        public async Task<StatusChangeResult> ChangeStatusAsync(int orderId, OrderStatus newStatus, string? courier, string? trackingNumber, string? note, string trackUrl)
         {
             var order = await _context.Orders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == orderId);
             if (order == null)
@@ -110,8 +110,25 @@ namespace HardwareHub.Data.Services
                 }
             }
 
+            courier = Clean(courier, 60);
+            trackingNumber = Clean(trackingNumber, 60);
+            note = Clean(note, 300);
+
+            if (newStatus == OrderStatus.Shipped)
+            {
+                order.Courier = courier;
+                order.TrackingNumber = trackingNumber;
+            }
+
             order.Status = newStatus;
             order.UpdatedAt = DateTime.UtcNow;
+            _context.OrderStatusEvents.Add(new OrderStatusEvent
+            {
+                OrderId = order.Id,
+                Status = newStatus,
+                Note = note,
+                CreatedAt = order.UpdatedAt.Value
+            });
             if (newStatus == OrderStatus.Delivered)
                 order.PaymentStatus = PaymentStatus.Paid; // cash collected on delivery
 
@@ -119,12 +136,19 @@ namespace HardwareHub.Data.Services
             await tx.CommitAsync();
 
             // Saved first: an email problem never undoes the status change
-            var (subject, body) = OrderEmailBuilder.BuildStatusEmail(order);
+            var (subject, body) = OrderEmailBuilder.BuildStatusEmail(order, note, trackUrl);
             var sent = await _email.SendAsync(order.CustomerEmail, subject, body);
             if (!sent)
                 _logger.LogWarning("Status email for {Order} was not sent", order.OrderNumber);
 
             return new StatusChangeResult { Success = true, EmailSent = sent };
+        }
+
+        private static string? Clean(string? value, int max)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return null;
+            value = value.Trim();
+            return value.Length > max ? value[..max] : value;
         }
 
         public async Task<List<Product>> GetProductsAsync(string? q)

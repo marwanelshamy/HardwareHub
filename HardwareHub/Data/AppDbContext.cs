@@ -1,4 +1,4 @@
-﻿using HardwareHub.Models;
+using HardwareHub.Models;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,6 +19,7 @@ namespace HardwareHub.Data
         public DbSet<CartItem> CartItems { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
+        public DbSet<OrderStatusEvent> OrderStatusEvents { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder); // required for Identity tables
@@ -119,6 +120,13 @@ namespace HardwareHub.Data
             modelBuilder.Entity<OrderItem>()
                 .Property(i => i.UnitPrice)
                 .HasPrecision(18, 2);
+
+            // Tracking events go with their order
+            modelBuilder.Entity<OrderStatusEvent>()
+                .HasOne(e => e.Order)
+                .WithMany(o => o.Events)
+                .HasForeignKey(e => e.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // The order number must be unique
             modelBuilder.Entity<Order>()

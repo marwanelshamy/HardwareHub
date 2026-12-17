@@ -24,9 +24,12 @@ namespace HardwareHub.Areas.Admin.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> SetStatus(int id, OrderStatus status)
+        public async Task<IActionResult> SetStatus(int id, OrderStatus status, string? courier, string? trackingNumber, string? note)
         {
-            var result = await _admin.ChangeStatusAsync(id, status);
+            var order = await _admin.GetOrderAsync(id);
+            if (order == null) return NotFound();
+            var trackUrl = $"{Request.Scheme}://{Request.Host}/Orders/Track?number={Uri.EscapeDataString(order.OrderNumber)}";
+            var result = await _admin.ChangeStatusAsync(id, status, courier, trackingNumber, note, trackUrl);
             if (!result.Success)
                 TempData["AdminError"] = result.Error;
             else

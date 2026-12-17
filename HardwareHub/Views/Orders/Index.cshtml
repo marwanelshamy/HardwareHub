@@ -16,7 +16,7 @@
                         <h2 class="mono" style="margin:0;font-size:1.2rem">@o.OrderNumber</h2>
                         <span class="status status-@o.Status">@Lang.StatusText(o.Status)</span>
                     </div>
-                    <p class="muted" style="margin:.4rem 0 0">@o.CreatedAt.ToString("yyyy-MM-dd") · @o.Items.Sum(i => i.Quantity) @Lang.T("parts", "قطعة") · <strong>@Lang.Money(o.TotalPrice)</strong></p>
+                    <p class="muted" style="margin:.4rem 0 0">@Lang.LocalTime(o.CreatedAt), @o.Items.Sum(i => i.Quantity) @Lang.T("parts", "قطعة"), <strong>@Lang.Money(o.TotalPrice)</strong></p>
                     <partial name="_OrderTrack" model="o" />
                 </article>
             }

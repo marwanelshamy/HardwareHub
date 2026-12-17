@@ -13,7 +13,7 @@ namespace HardwareHub.Helpers
         private const string Border = "#e2e8f0";
 
         // ---------- Customer confirmation (Arabic or English) ----------
-        public static (string Subject, string Body) BuildCustomerEmail(Order order)
+        public static (string Subject, string Body) BuildCustomerEmail(Order order, string? trackUrl = null)
         {
             var ar = order.Language == "ar";
 
@@ -30,6 +30,7 @@ namespace HardwareHub.Helpers
                       $"{(ar ? "استلمنا طلبك وسنتواصل معك قريبًا لتأكيد التوصيل." : "we received your order and will contact you soon to confirm delivery.")}</p>");
 
             sb.Append(OrderBadge(order, ar));
+            sb.Append(TrackButton(trackUrl, ar));
             sb.Append(ItemsTable(order, ar));
             sb.Append(TotalBox(order, ar));
 
@@ -70,7 +71,7 @@ namespace HardwareHub.Helpers
         }
 
         // ---------- Status update for the customer (in the order's language) ----------
-        public static (string Subject, string Body) BuildStatusEmail(Order order)
+        public static (string Subject, string Body) BuildStatusEmail(Order order, string? note = null, string? trackUrl = null)
         {
             var ar = order.Language == "ar";
             var status = Lang.StatusText(order.Status, ar);
@@ -94,6 +95,18 @@ namespace HardwareHub.Helpers
                       $"{(ar ? "أهلًا" : "Hi")} {Enc(order.CustomerName)}, {Enc(message)}</p>");
             sb.Append(OrderBadge(order, ar));
             sb.Append(StatusTrack(order.Status, ar));
+
+            if (order.Status == OrderStatus.Shipped && (!string.IsNullOrWhiteSpace(order.Courier) || !string.IsNullOrWhiteSpace(order.TrackingNumber)))
+            {
+                var lines = new List<string>();
+                if (!string.IsNullOrWhiteSpace(order.Courier)) lines.Add($"{(ar ? "شركة الشحن" : "Courier")}: <strong>{Enc(order.Courier)}</strong>");
+                if (!string.IsNullOrWhiteSpace(order.TrackingNumber)) lines.Add($"{(ar ? "رقم الشحنة" : "Tracking number")}: <strong style='font-family:Consolas,monospace'>{Enc(order.TrackingNumber)}</strong>");
+                sb.Append(InfoCard(ar ? "بيانات الشحن" : "Shipping details", string.Join("<br/>", lines)));
+            }
+            if (!string.IsNullOrWhiteSpace(note))
+                sb.Append(InfoCard(ar ? "ملاحظة من المتجر" : "Note from the store", Enc(note)));
+
+            sb.Append(TrackButton(trackUrl, ar));
             sb.Append(ItemsTable(order, ar));
             sb.Append(TotalBox(order, ar));
 
@@ -102,6 +115,14 @@ namespace HardwareHub.Helpers
                 : "Questions? Just reply to this email and we'll help.";
 
             return (subject, Layout(ar, subject, sb.ToString(), footer));
+        }
+
+        private static string TrackButton(string? url, bool ar)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return string.Empty;
+            return $@"<table role=""presentation"" cellpadding=""0"" cellspacing=""0"" style=""margin:0 0 24px""><tr>
+<td style=""background:{Accent};border-radius:6px""><a href=""{Enc(url)}"" style=""display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:{Brand};text-decoration:none"">{(ar ? "تتبع طلبك" : "Track your order")}</a></td>
+</tr></table>";
         }
 
         private static string StatusTrack(OrderStatus current, bool ar)

@@ -833,3 +833,39 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--s
 
 /* drawings and schematics never mirror in Arabic */
 .schematic, .part-art { direction: ltr; unicode-bidi: isolate; }
+
+/* ---------- order tracking timeline: a trace that fills as the order moves ---------- */
+
+.timeline { list-style: none; margin: 1.5rem 0; padding: 0; position: relative; }
+.timeline li { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 1rem; padding-bottom: 1.4rem; }
+.timeline li:last-child { padding-bottom: 0; }
+.timeline li::before {
+  /* the copper trace between pads */
+  content: ""; position: absolute; top: 24px; bottom: -4px; inset-inline-start: 12px; width: 4px;
+  background: var(--rule); border-radius: 2px;
+}
+.timeline li:last-child::before { display: none; }
+.timeline li.done::before { background: var(--gold); }
+.timeline li.current::before { background: linear-gradient(var(--gold), var(--rule)); }
+.timeline .dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--paper); border: 3px solid var(--rule-strong);
+  position: relative; z-index: 1;
+}
+.timeline li.done .dot { background: var(--gold); border-color: var(--gold); }
+.timeline li.current .dot { background: var(--ink); border-color: var(--gold); box-shadow: 0 0 0 6px rgba(217, 164, 65, .3); }
+.timeline li.current .dot::after {
+  content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--gold);
+  animation: blink 1.6s ease-in-out infinite;
+}
+.timeline li.cancelled .dot { background: var(--led); border-color: var(--led); box-shadow: none; }
+.timeline li.cancelled .dot::after { display: none; }
+.timeline h3 { font-size: 1.05rem; margin: 2px 0 .15rem; }
+.timeline time { display: block; font: 500 .85rem var(--f-mono); color: var(--ink-2); }
+.timeline p { margin: .2rem 0 0; color: var(--ink-2); font-size: .95rem; }
+.timeline li:not(.done) h3, .timeline li:not(.done) p { color: var(--ink-3); }
+.timeline .note { color: var(--ink); background: var(--paper-2); padding: .4rem .6rem; border-radius: 3px; margin-top: .4rem; }
+.timeline .courier { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; margin-top: .5rem; padding: .6rem .8rem; border: 1.5px dashed var(--ink); background: var(--paper-3); }
+
+.track-layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2rem; align-items: start; }
+@media (max-width: 860px) { .track-layout { grid-template-columns: 1fr; } }

@@ -22,6 +22,10 @@
                     <tr><th colspan="3">Total (cash on delivery)</th><th class="num">@Model.TotalPrice.ToString("N2") EGP</th></tr>
                 </tbody>
             </table>
+            <section class="card-plain" style="margin-top:1.5rem">
+                <h2 style="font-size:1rem">Tracking timeline (what the customer sees)</h2>
+                <partial name="/Views/Orders/_OrderTrack.cshtml" model="Model" />
+            </section>
             <div class="grid-2" style="margin-top:1.5rem">
                 <div class="card-plain"><h2 style="font-size:1rem">Customer</h2><p style="margin:0">@Model.CustomerName<br /><span dir="ltr">@Model.CustomerEmail</span><br /><span dir="ltr">@Model.Phone</span></p></div>
                 <div class="card-plain"><h2 style="font-size:1rem">Deliver to</h2><p style="margin:0">@Model.Address<br />@Model.City</p>@if (!string.IsNullOrWhiteSpace(Model.Notes)) { <p class="muted" style="margin:.5rem 0 0">Note: @Model.Notes</p> }</div>
@@ -36,8 +40,14 @@
             }
             @foreach (var s in next)
             {
-                <form method="post" asp-action="SetStatus" asp-route-id="@Model.Id">
+                <form method="post" asp-action="SetStatus" asp-route-id="@Model.Id" style="display:grid;gap:.5rem;padding-top:.75rem;border-top:1px solid var(--rule)">
                     <input type="hidden" name="status" value="@s" />
+                    @if (s == OrderStatus.Shipped)
+                    {
+                        <div class="field" style="margin:0"><label for="courier">Courier</label><input id="courier" name="courier" placeholder="e.g. Bosta, Aramex, own driver" maxlength="60" /></div>
+                        <div class="field" style="margin:0"><label for="trackingNumber">Courier tracking number</label><input id="trackingNumber" name="trackingNumber" maxlength="60" dir="ltr" /></div>
+                    }
+                    <div class="field" style="margin:0"><label for="note-@s">Note to customer (optional)</label><input id="note-@s" name="note" maxlength="300" /></div>
                     <button type="submit" class="btn @(s == OrderStatus.Cancelled ? "btn-danger" : "btn-gold")" style="width:100%" data-set-status="@s">Mark as @s.ToString().ToLowerInvariant()</button>
                 </form>
             }
