@@ -34,7 +34,7 @@ namespace HardwareHub.Areas.Admin.Controllers
                 TempData["AdminError"] = result.Error;
             else
                 TempData["AdminSuccess"] = result.EmailSent
-                    ? $"Order marked {status}. The customer was emailed."
+                    ? $"Order marked {status}. An email is on its way to the customer."
                     : $"Order marked {status}. The email could not be sent; check the mail settings.";
             return RedirectToAction(nameof(Details), new { id });
         }

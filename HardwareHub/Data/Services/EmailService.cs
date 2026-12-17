@@ -13,14 +13,29 @@ namespace HardwareHub.Data.Services
 
         private readonly IWebHostEnvironment _env;
 
-        public EmailService(IOptions<EmailSettings> settings, ILogger<EmailService> logger, IWebHostEnvironment env)
+        private readonly EmailQueue _queue;
+
+        public EmailService(IOptions<EmailSettings> settings, ILogger<EmailService> logger, IWebHostEnvironment env, EmailQueue queue)
         {
             _settings = settings.Value;
             _logger = logger;
             _env = env;
+            _queue = queue;
         }
 
-        public async Task<bool> SendAsync(string toAddress, string subject, string htmlBody)
+        // Callers (checkout, admin) never wait for the mail server: the message is queued and
+        // EmailBackgroundSender delivers it, with retries. Returns false only if it can't be queued.
+        public Task<bool> SendAsync(string toAddress, string subject, string htmlBody)
+        {
+            if (string.IsNullOrWhiteSpace(toAddress))
+            {
+                _logger.LogWarning("Email not queued: recipient is empty.");
+                return Task.FromResult(false);
+            }
+            return Task.FromResult(_queue.Writer.TryWrite(new QueuedEmail(toAddress, subject, htmlBody)));
+        }
+
+        public async Task<bool> DeliverAsync(string toAddress, string subject, string htmlBody)
         {
             if (string.IsNullOrWhiteSpace(toAddress))
             {
@@ -40,7 +55,12 @@ namespace HardwareHub.Data.Services
             try
             {
                 var message = new MimeMessage();
-                message.From.Add(new MailboxAddress(_settings.FromName, _settings.FromAddress));
+                // Gmail only sends as the signed-in account: use it as From, and keep any
+                // other configured address as Reply-To so answers still reach it
+                var from = string.IsNullOrWhiteSpace(_settings.SmtpUser) ? _settings.FromAddress : _settings.SmtpUser;
+                message.From.Add(new MailboxAddress(_settings.FromName, from));
+                if (!string.IsNullOrWhiteSpace(_settings.FromAddress) && !_settings.FromAddress.Equals(from, StringComparison.OrdinalIgnoreCase))
+                    message.ReplyTo.Add(MailboxAddress.Parse(_settings.FromAddress));
                 message.To.Add(MailboxAddress.Parse(toAddress));
                 message.Subject = subject;
                 message.Body = new BodyBuilder { HtmlBody = htmlBody }.ToMessageBody();
@@ -56,7 +76,13 @@ namespace HardwareHub.Data.Services
                 await client.SendAsync(message);
                 await client.DisconnectAsync(true);
 
+                _logger.LogInformation("Email \"{Subject}\" sent to {To}", subject, toAddress);
                 return true;
+            }
+            catch (Exception ex) when (ex is MailKit.Security.AuthenticationException || ex.Message.Contains("5.7.8"))
+            {
+                _logger.LogError(ex, "Gmail refused the login for {User}. Email:SmtpPassword must be a Gmail App Password (Google Account > Security > App passwords), not the normal password.", _settings.SmtpUser);
+                return false;
             }
             catch (Exception ex)
             {
