@@ -1,5 +1,6 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using HardwareHub.Data.Services;
+using HardwareHub.Helpers;
 using HardwareHub.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,10 +31,18 @@ namespace HardwareHub.Controllers
             var cart = await GetOrCreateCartAsync();
 
             var ok = await _cartService.AddItemAsync(cart.Id, productId, quantity);
-            TempData[ok ? "CartSuccess" : "CartError"] = ok
-                ? "Added to cart."
-                : "Could not add this product. It may be out of stock.";
+            var message = ok
+                ? Lang.T("Added to your cart.", "اتضاف للسلة.")
+                : Lang.T("Could not add this part. There isn't enough stock.", "مش هينفع نضيف القطعة دي. الكمية المتاحة مش كفاية.");
 
+            // fetch() from the product cards: answer with JSON so the page can update in place
+            if (Request.Headers["X-Requested-With"] == "fetch")
+            {
+                var updated = await _cartService.GetCartAsync(cart.UserId, cart.GuestToken);
+                return Json(new { ok, message, count = updated?.Items.Sum(i => i.Quantity) ?? 0 });
+            }
+
+            TempData[ok ? "CartSuccess" : "CartError"] = message;
             return RedirectToAction(nameof(Index));
         }
 
@@ -48,7 +57,7 @@ namespace HardwareHub.Controllers
 
             var ok = await _cartService.UpdateQuantityAsync(cart.Id, productId, quantity);
             if (!ok)
-                TempData["CartError"] = "Not enough stock for that quantity.";
+                TempData["CartError"] = Lang.T("Not enough stock for that quantity.", "الكمية دي مش متاحة في المخزن.");
 
             return RedirectToAction(nameof(Index));
         }
@@ -92,7 +101,7 @@ namespace HardwareHub.Controllers
                 Response.Cookies.Append(GuestCookieName, token, new CookieOptions
                 {
                     HttpOnly = true,
-                    Secure = true,
+                    Secure = Request.IsHttps,
                     SameSite = SameSiteMode.Lax,
                     Expires = DateTimeOffset.UtcNow.AddDays(30)
                 });

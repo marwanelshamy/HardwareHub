@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HardwareHub.Models
 {
@@ -16,6 +16,16 @@ namespace HardwareHub.Models
         public string Slug { get; set; } = string.Empty;
 
         public string? ImageUrl { get; set; }
+
+        // Visual identity: which drawing family the parts use (board, ic, sensor, motor, ...)
+        [StringLength(30)]
+        public string Glyph { get; set; } = "module";
+
+        // Reference-designator prefix printed on the parts, e.g. U, R, C, D, M
+        [StringLength(4)]
+        public string Designator { get; set; } = "U";
+
+        public int SortOrder { get; set; }
 
         // Self-reference: Microcontrollers > ESP32 > Dev Boards
         public int? ParentCategoryId { get; set; }

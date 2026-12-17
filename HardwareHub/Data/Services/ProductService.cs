@@ -1,4 +1,4 @@
-﻿using HardwareHub.Models;
+using HardwareHub.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareHub.Data.Services
@@ -12,23 +12,121 @@ namespace HardwareHub.Data.Services
             _context = context;
         }
 
+        private IQueryable<Product> WithDetails() => _context.Products
+            .Include(p => p.Category)
+            .Include(p => p.Brand)
+            .Include(p => p.Images);
+
         public async Task<List<Product>> GetAllAsync()
         {
-            return await _context.Products
-                .Include(p => p.Category)
-                .Include(p => p.Brand)
-                .Include(p => p.Images)
-                .AsNoTracking()
-                .ToListAsync();
+            return await WithDetails().AsNoTracking().OrderBy(p => p.NameEn).ToListAsync();
         }
 
         public async Task<Product?> GetByIdAsync(int id)
         {
-            return await _context.Products
-                .Include(p => p.Category)
-                .Include(p => p.Brand)
-                .Include(p => p.Images)
-                .FirstOrDefaultAsync(p => p.Id == id);
+            return await WithDetails().FirstOrDefaultAsync(p => p.Id == id);
+        }
+
+        public async Task<Product?> GetBySlugAsync(string slug)
+        {
+            return await WithDetails().AsNoTracking().FirstOrDefaultAsync(p => p.Slug == slug);
+        }
+
+        public async Task<CatalogPage> SearchAsync(CatalogQuery q)
+        {
+            if (q.Page < 1) q.Page = 1;
+            if (q.PageSize is < 1 or > 96) q.PageSize = 24;
+
+            var categories = await _context.Categories.AsNoTracking()
+                .OrderBy(c => c.SortOrder).ThenBy(c => c.NameEn).ToListAsync();
+
+            var query = _context.Products.AsNoTracking()
+                .Include(p => p.Category).Include(p => p.Brand)
+                .Where(p => p.IsActive);
+
+            Category? category = null;
+            if (!string.IsNullOrWhiteSpace(q.Category))
+            {
+                category = categories.FirstOrDefault(c => c.Slug == q.Category);
+                if (category != null)
+                {
+                    var ids = categories.Where(c => c.ParentCategoryId == category.Id)
+                        .Select(c => c.Id).Append(category.Id).ToList();
+                    query = query.Where(p => ids.Contains(p.CategoryId));
+                }
+            }
+
+            if (q.BrandId.HasValue)
+                query = query.Where(p => p.BrandId == q.BrandId);
+
+            if (!string.IsNullOrWhiteSpace(q.Q))
+            {
+                var term = q.Q.Trim();
+                query = query.Where(p => p.NameEn.Contains(term) || p.NameAr.Contains(term)
+                    || p.Sku.Contains(term) || (p.DescriptionEn != null && p.DescriptionEn.Contains(term)));
+            }
+
+            if (q.InStock)
+                query = query.Where(p => p.StockQuantity > 0);
+
+            query = q.Sort switch
+            {
+                "price-asc" => query.OrderBy(p => p.Price),
+                "price-desc" => query.OrderByDescending(p => p.Price),
+                "newest" => query.OrderByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id),
+                "name" => query.OrderBy(p => p.NameEn),
+                _ => query.OrderByDescending(p => p.IsFeatured).ThenByDescending(p => p.StockQuantity > 0).ThenBy(p => p.NameEn)
+            };
+
+            var total = await query.CountAsync();
+            var items = await query.Skip((q.Page - 1) * q.PageSize).Take(q.PageSize).ToListAsync();
+
+            return new CatalogPage
+            {
+                Items = items,
+                Total = total,
+                Page = q.Page,
+                PageSize = q.PageSize,
+                Category = category,
+                Categories = categories,
+                Brands = await _context.Brands.AsNoTracking().OrderBy(b => b.Name).ToListAsync(),
+                Query = q
+            };
+        }
+
+        public async Task<List<Product>> GetFeaturedAsync(int count)
+        {
+            return await _context.Products.AsNoTracking()
+                .Include(p => p.Category).Include(p => p.Brand)
+                .Where(p => p.IsActive && p.IsFeatured)
+                .OrderBy(p => p.Id).Take(count).ToListAsync();
+        }
+
+        public async Task<List<Product>> GetRelatedAsync(Product product, int count)
+        {
+            return await _context.Products.AsNoTracking()
+                .Include(p => p.Category).Include(p => p.Brand)
+                .Where(p => p.IsActive && p.CategoryId == product.CategoryId && p.Id != product.Id)
+                .OrderByDescending(p => p.IsFeatured).ThenBy(p => p.Id).Take(count).ToListAsync();
+        }
+
+        // Top-level categories with how many active parts they hold (children included)
+        public async Task<List<(Category Category, int Count)>> GetTopCategoriesAsync()
+        {
+            var categories = await _context.Categories.AsNoTracking().ToListAsync();
+            var counts = await _context.Products.Where(p => p.IsActive)
+                .GroupBy(p => p.CategoryId)
+                .Select(g => new { g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Key, x => x.Count);
+
+            return categories.Where(c => c.ParentCategoryId == null)
+                .OrderBy(c => c.SortOrder).ThenBy(c => c.NameEn)
+                .Select(c =>
+                {
+                    var ids = categories.Where(x => x.ParentCategoryId == c.Id).Select(x => x.Id).Append(c.Id);
+                    return (c, ids.Sum(id => counts.GetValueOrDefault(id)));
+                })
+                .ToList();
         }
 
         public async Task AddAsync(Product product)

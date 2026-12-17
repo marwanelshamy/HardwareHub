@@ -1,25 +1,36 @@
+using HardwareHub.Data.Services;
 using HardwareHub.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 
 namespace HardwareHub.Controllers
 {
+    public class HomeViewModel
+    {
+        public List<(Category Category, int Count)> Families { get; set; } = new();
+        public List<Product> Featured { get; set; } = new();
+        public int TotalParts { get; set; }
+    }
+
     public class HomeController : Controller
     {
-        public IActionResult Index()
+        private readonly IProductService _products;
+        public HomeController(IProductService products) => _products = products;
+
+        public async Task<IActionResult> Index()
         {
-            return View();
+            var families = await _products.GetTopCategoriesAsync();
+            return View(new HomeViewModel
+            {
+                Families = families,
+                Featured = await _products.GetFeaturedAsync(12),
+                TotalParts = families.Sum(f => f.Count)
+            });
         }
 
-        public IActionResult Privacy()
-        {
-            return View();
-        }
+        public IActionResult Privacy() => View();
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+        public IActionResult Error() => View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
 }

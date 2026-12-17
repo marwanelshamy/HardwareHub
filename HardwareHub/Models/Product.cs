@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace HardwareHub.Models
 {
@@ -33,6 +33,11 @@ namespace HardwareHub.Models
 
         public string? DatasheetUrl { get; set; }
         public string? PinoutImageUrl { get; set; }
+
+        // Key/value technical specs stored as JSON, e.g. {"Voltage":"3.3V","Pins":"38"}
+        public string? SpecsJson { get; set; }
+
+        public bool IsFeatured { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

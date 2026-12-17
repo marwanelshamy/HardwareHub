@@ -1,13 +1,14 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using HardwareHub.Models;
+using HardwareHub.Models.Enums;
 
 namespace HardwareHub.Helpers
 {
     public static class OrderEmailBuilder
     {
-        private const string Brand = "#0f172a";
-        private const string Accent = "#22d3ee";
+        private const string Brand = "#14213D";
+        private const string Accent = "#D9A441";
         private const string Muted = "#64748b";
         private const string Border = "#e2e8f0";
 
@@ -47,7 +48,7 @@ namespace HardwareHub.Helpers
         // ---------- New-order alert for the store owner (always English) ----------
         public static (string Subject, string Body) BuildAdminEmail(Order order)
         {
-            var subject = $"New order {order.OrderNumber} - {order.TotalPrice:N2}";
+            var subject = $"New order {order.OrderNumber} - {order.TotalPrice.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} EGP";
 
             var sb = new StringBuilder();
             sb.Append($"<h1 style='margin:0 0 16px;font-size:24px;color:{Brand}'>New order received 🛒</h1>");
@@ -66,6 +67,56 @@ namespace HardwareHub.Helpers
             sb.Append(InfoCard("Payment", "Cash on delivery"));
 
             return (subject, Layout(false, subject, sb.ToString(), "HardwareHub order notification"));
+        }
+
+        // ---------- Status update for the customer (in the order's language) ----------
+        public static (string Subject, string Body) BuildStatusEmail(Order order)
+        {
+            var ar = order.Language == "ar";
+            var status = Lang.StatusText(order.Status, ar);
+
+            var subject = ar
+                ? $"تحديث طلبك {order.OrderNumber}: {status}"
+                : $"Your order {order.OrderNumber} is {status.ToLowerInvariant()}";
+
+            var message = order.Status switch
+            {
+                OrderStatus.Confirmed => ar ? "أكدنا طلبك وبنجهز القطع دلوقتي." : "We confirmed your order and are packing your parts now.",
+                OrderStatus.Shipped => ar ? "طلبك خرج للشحن وهيوصلك قريب. جهّز المبلغ للدفع عند الاستلام." : "Your order is on its way. Please have the cash ready on delivery.",
+                OrderStatus.Delivered => ar ? "تم توصيل طلبك. نتمنى تستمتع بالبناء!" : "Your order was delivered. Happy building!",
+                OrderStatus.Cancelled => ar ? "تم إلغاء طلبك. لو ده حصل بالغلط، رد على الإيميل ده." : "Your order was cancelled. If this is a mistake, reply to this email.",
+                _ => ar ? "حالة طلبك اتغيرت." : "Your order status changed."
+            };
+
+            var sb = new StringBuilder();
+            sb.Append($"<h1 style='margin:0 0 8px;font-size:24px;color:{Brand}'>{Enc(status)}</h1>");
+            sb.Append($"<p style='margin:0 0 24px;font-size:15px;line-height:1.6;color:{Muted}'>" +
+                      $"{(ar ? "أهلًا" : "Hi")} {Enc(order.CustomerName)}, {Enc(message)}</p>");
+            sb.Append(OrderBadge(order, ar));
+            sb.Append(StatusTrack(order.Status, ar));
+            sb.Append(ItemsTable(order, ar));
+            sb.Append(TotalBox(order, ar));
+
+            var footer = ar
+                ? "لو عندك أي استفسار، رد على هذا الإيميل وسنساعدك."
+                : "Questions? Just reply to this email and we'll help.";
+
+            return (subject, Layout(ar, subject, sb.ToString(), footer));
+        }
+
+        private static string StatusTrack(OrderStatus current, bool ar)
+        {
+            if (current == OrderStatus.Cancelled) return string.Empty;
+            var steps = new[] { OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Shipped, OrderStatus.Delivered };
+            var sb = new StringBuilder("<table role='presentation' width='100%' cellpadding='0' cellspacing='0' style='margin-bottom:24px'><tr>");
+            foreach (var step in steps)
+            {
+                var done = step <= current;
+                sb.Append($"<td style='padding:0 2px'><div style='height:6px;border-radius:3px;background:{(done ? Accent : Border)}'></div>" +
+                          $"<div style='font-size:11px;padding-top:6px;text-align:center;color:{(done ? Brand : Muted)};font-weight:{(step == current ? 700 : 400)}'>{Enc(Lang.StatusText(step, ar))}</div></td>");
+            }
+            sb.Append("</tr></table>");
+            return sb.ToString();
         }
 
         // ---------- building blocks ----------
@@ -133,7 +184,7 @@ namespace HardwareHub.Helpers
         {
             return $@"<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""margin:8px 0 24px""><tr>
 <td style=""background:{Brand};border-radius:8px;padding:16px 20px;color:#ffffff;font-size:15px"">{(ar ? "الإجمالي" : "Total")}</td>
-<td style=""background:{Brand};border-radius:8px;padding:16px 20px;color:{Accent};font-size:20px;font-weight:700;text-align:{(ar ? "left" : "right")}"">{order.TotalPrice:N2}</td>
+<td style=""background:{Brand};border-radius:8px;padding:16px 20px;color:{Accent};font-size:20px;font-weight:700;text-align:{(ar ? "left" : "right")}"">{order.TotalPrice.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} EGP</td>
 </tr></table>";
         }
 

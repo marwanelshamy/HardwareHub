@@ -12,3 +12,4 @@ playwright-report/
 appsettings.Production.json
 HardwareHub/wwwroot/uploads/*
 !HardwareHub/wwwroot/uploads/.gitkeep
+App_Data/
