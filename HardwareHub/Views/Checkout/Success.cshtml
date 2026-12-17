@@ -1,0 +1,11 @@
+﻿@{
+    ViewData["Title"] = "Order received";
+}
+
+<h1>Thank you for your order!</h1>
+
+<p>Your order number is <strong>@ViewBag.OrderNumber</strong></p>
+<p>Total: <strong>@ViewBag.OrderTotal</strong> (cash on delivery)</p>
+<p>A confirmation email was sent to <strong>@ViewBag.OrderEmail</strong>.</p>
+
+<a asp-controller="Products" asp-action="Index">Continue shopping</a>

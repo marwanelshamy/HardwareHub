@@ -1,0 +1,44 @@
+﻿@model Product
+
+@{
+    ViewData["Title"] = Model.NameEn;
+}
+
+<h1>@Model.NameEn</h1>
+<h3 dir="rtl">@Model.NameAr</h3>
+
+<dl>
+    <dt>SKU</dt>
+    <dd>@Model.Sku</dd>
+
+    <dt>Category</dt>
+    <dd>@Model.Category?.NameEn</dd>
+
+    <dt>Brand</dt>
+    <dd>@Model.Brand?.Name</dd>
+
+    <dt>Price</dt>
+    <dd>@Model.Price.ToString("N2")</dd>
+
+    <dt>Stock</dt>
+    <dd>@Model.StockQuantity</dd>
+
+    <dt>Description (EN)</dt>
+    <dd>@Model.DescriptionEn</dd>
+
+    <dt>Description (AR)</dt>
+    <dd dir="rtl">@Model.DescriptionAr</dd>
+</dl>
+@if (Model.StockQuantity > 0)
+{
+    <form asp-controller="Cart" asp-action="Add" method="post">
+        <input type="hidden" name="productId" value="@Model.Id" />
+        <input type="number" name="quantity" value="1" min="1" max="@Model.StockQuantity" style="width:70px" />
+        <button type="submit">Add to cart</button>
+    </form>
+}
+else
+{
+    <p style="color:red">Out of stock</p>
+}
+<a asp-action="Index">Back to list</a>

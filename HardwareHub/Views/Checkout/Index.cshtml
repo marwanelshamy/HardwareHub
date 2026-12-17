@@ -1,0 +1,84 @@
+﻿@model CheckoutViewModel
+
+@{
+    ViewData["Title"] = "Checkout";
+    var cart = (Cart)ViewBag.Cart;
+    var total = cart.Items.Sum(i => i.Quantity * (i.Product?.Price ?? 0));
+}
+
+<h1>Checkout</h1>
+
+<div class="row">
+    <div class="col-md-7">
+        <h4>Delivery details</h4>
+
+        <form asp-action="Index" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="CustomerName" class="form-label">Full name</label>
+                <input asp-for="CustomerName" class="form-control" />
+                <span asp-validation-for="CustomerName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="CustomerEmail" class="form-label">Email</label>
+                <input asp-for="CustomerEmail" class="form-control" />
+                <span asp-validation-for="CustomerEmail" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Phone" class="form-label">Phone</label>
+                <input asp-for="Phone" class="form-control" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="City" class="form-label">City</label>
+                <input asp-for="City" class="form-control" />
+                <span asp-validation-for="City" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Address" class="form-label">Address</label>
+                <input asp-for="Address" class="form-control" />
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Notes" class="form-label">Notes (optional)</label>
+                <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Notes" class="text-danger"></span>
+            </div>
+
+            <h4>Payment</h4>
+            <p>Cash on delivery</p>
+
+            <button type="submit" class="btn btn-primary">Place order</button>
+            <a asp-controller="Cart" asp-action="Index" class="btn btn-link">Back to cart</a>
+        </form>
+    </div>
+
+    <div class="col-md-5">
+        <h4>Order summary</h4>
+        <table class="table">
+            <tbody>
+                @foreach (var item in cart.Items)
+                {
+                    <tr>
+                        <td>@item.Product?.NameEn × @item.Quantity</td>
+                        <td class="text-end">@((item.Quantity * (item.Product?.Price ?? 0)).ToString("N2"))</td>
+                    </tr>
+                }
+                <tr>
+                    <th>Total</th>
+                    <th class="text-end">@total.ToString("N2")</th>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

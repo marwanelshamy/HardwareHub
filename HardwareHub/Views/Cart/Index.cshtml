@@ -1,0 +1,64 @@
+﻿@model Cart
+
+@{
+    ViewData["Title"] = "Shopping Cart";
+    var total = Model.Items.Sum(i => i.Quantity * (i.Product?.Price ?? 0));
+}
+
+<h1>Shopping Cart</h1>
+
+@if (TempData["CartSuccess"] != null)
+{
+    <p style="color:green">@TempData["CartSuccess"]</p>
+}
+@if (TempData["CartError"] != null)
+{
+    <p style="color:red">@TempData["CartError"]</p>
+}
+
+@if (!Model.Items.Any())
+{
+    <p>Your cart is empty.</p>
+    <a asp-controller="Products" asp-action="Index">Continue shopping</a>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Subtotal</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.Product?.NameEn</td>
+                    <td>@item.Product?.Price.ToString("N2")</td>
+                    <td>
+                        <form asp-action="Update" method="post">
+                            <input type="hidden" name="productId" value="@item.ProductId" />
+                            <input type="number" name="quantity" value="@item.Quantity" min="0" max="@item.Product?.StockQuantity" style="width:70px" />
+                            <button type="submit">Update</button>
+                        </form>
+                    </td>
+                    <td>@((item.Quantity * (item.Product?.Price ?? 0)).ToString("N2"))</td>
+                    <td>
+                        <form asp-action="Remove" method="post">
+                            <input type="hidden" name="productId" value="@item.ProductId" />
+                            <button type="submit">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h3>Total: @total.ToString("N2")</h3>
+    <a asp-controller="Checkout" asp-action="Index" class="btn btn-primary">Proceed to checkout</a>
+    <a asp-controller="Products" asp-action="Index">Continue shopping</a>
+}

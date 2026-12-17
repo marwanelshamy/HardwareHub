@@ -1,0 +1,14 @@
+.vs/
+bin/
+obj/
+*.user
+*.pubxml.user
+*.publishsettings
+PublishProfiles/*.pubxml
+publish/
+node_modules/
+test-results/
+playwright-report/
+appsettings.Production.json
+HardwareHub/wwwroot/uploads/*
+!HardwareHub/wwwroot/uploads/.gitkeep
