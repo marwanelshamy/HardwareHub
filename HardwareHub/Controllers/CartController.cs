@@ -39,7 +39,7 @@ namespace HardwareHub.Controllers
             if (Request.Headers["X-Requested-With"] == "fetch")
             {
                 var updated = await _cartService.GetCartAsync(cart.UserId, cart.GuestToken);
-                return Json(new { ok, message, count = updated?.Items.Sum(i => i.Quantity) ?? 0 });
+                return Json(new { ok, message, count = Count(updated), sum = Lang.Money(Total(updated)) });
             }
 
             TempData[ok ? "CartSuccess" : "CartError"] = message;
@@ -56,9 +56,11 @@ namespace HardwareHub.Controllers
                 return RedirectToAction(nameof(Index));
 
             var ok = await _cartService.UpdateQuantityAsync(cart.Id, productId, quantity);
-            if (!ok)
-                TempData["CartError"] = Lang.T("Not enough stock for that quantity.", "الكمية دي مش متاحة في المخزن.");
+            var error = Lang.T("Not enough stock for that quantity.", "الكمية دي مش متاحة في المخزن.");
 
+            if (IsFetch) return await CartJson(ok, ok ? null : error, productId);
+
+            if (!ok) TempData["CartError"] = error;
             return RedirectToAction(nameof(Index));
         }
 
@@ -71,10 +73,34 @@ namespace HardwareHub.Controllers
             if (cart != null)
                 await _cartService.RemoveItemAsync(cart.Id, productId);
 
+            if (IsFetch) return await CartJson(true, null, productId);
             return RedirectToAction(nameof(Index));
         }
 
         // ---------- helpers ----------
+
+        private bool IsFetch => Request.Headers["X-Requested-With"] == "fetch";
+
+        private static int Count(Cart? cart) => cart?.Items.Sum(i => i.Quantity) ?? 0;
+        private static decimal Total(Cart? cart) => cart?.Items.Sum(i => i.Quantity * (i.Product?.Price ?? 0)) ?? 0;
+
+        // The cart page updates in place: send back the line and the totals, already formatted
+        private async Task<IActionResult> CartJson(bool ok, string? message, int productId)
+        {
+            var cart = await _cartService.GetCartAsync(GetUserId(), GetGuestToken());
+            var line = cart?.Items.FirstOrDefault(i => i.ProductId == productId);
+            var count = Count(cart);
+            return Json(new
+            {
+                ok,
+                message,
+                quantity = line?.Quantity ?? 0,
+                line = line == null ? null : Lang.Money(line.Quantity * (line.Product?.Price ?? 0)),
+                count,
+                total = Lang.Money(Total(cart)),
+                summary = Lang.T($"{count} parts", $"{count} قطعة")
+            });
+        }
 
         private string? GetUserId()
         {
@@ -103,8 +129,10 @@ namespace HardwareHub.Controllers
                     HttpOnly = true,
                     Secure = Request.IsHttps,
                     SameSite = SameSiteMode.Lax,
-                    Expires = DateTimeOffset.UtcNow.AddDays(30)
+                    // No expiry: a browser-session cookie, so a guest's cart starts empty
+                    // the next time they open the browser
                 });
+                Response.Cookies.Append("cart_s", "1", new CookieOptions { HttpOnly = true, Secure = Request.IsHttps, SameSite = SameSiteMode.Lax });
             }
 
             return await _cartService.GetOrCreateCartAsync(null, token);

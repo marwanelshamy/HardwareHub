@@ -84,7 +84,7 @@ namespace HardwareHub.Data.Services
 
         public async Task<Order?> GetOrderAsync(int id)
         {
-            return await _context.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.Events)
+            return await _context.Orders.AsNoTracking().Include(o => o.Items).Include(o => o.Events).AsSplitQuery()
                 .FirstOrDefaultAsync(o => o.Id == id);
         }
 

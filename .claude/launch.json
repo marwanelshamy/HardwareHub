@@ -6,6 +6,12 @@
       "runtimeExecutable": "dotnet",
       "runtimeArgs": ["run", "--project", "HardwareHub/HardwareHub.csproj", "--launch-profile", "http"],
       "port": 5152
+    },
+    {
+      "name": "hardwarehub-release",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "HardwareHub/HardwareHub.csproj", "-c", "Release", "--launch-profile", "http", "--urls", "http://localhost:5160"],
+      "port": 5160
     }
   ]
 }

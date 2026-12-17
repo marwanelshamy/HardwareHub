@@ -115,6 +115,7 @@ namespace HardwareHub.Data.Services
             return await _context.Orders
                 .Include(o => o.Items)
                 .Include(o => o.Events)
+                .AsSplitQuery()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
         }
@@ -124,6 +125,7 @@ namespace HardwareHub.Data.Services
             return await _context.Orders
                 .Include(o => o.Items)
                 .Include(o => o.Events)
+                .AsSplitQuery()
                 .Where(o => o.UserId == userId)
                 .OrderByDescending(o => o.CreatedAt)
                 .AsNoTracking()

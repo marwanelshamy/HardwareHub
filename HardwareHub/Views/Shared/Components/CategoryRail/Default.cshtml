@@ -1,0 +1,16 @@
+@model List<HardwareHub.ViewComponents.CategoryRailViewComponent.RailItem>
+@{ var active = ViewBag.Active as string; }
+<nav class="rail" aria-label="@Lang.T("Part families", "عائلات القطع")">
+    <div class="wrap rail-track">
+        <a href="/Products" class="@(active == null && Context.Request.Path.StartsWithSegments("/Products") && string.IsNullOrEmpty(Context.Request.Query["q"]) ? "active" : "")" aria-current="@(active == null && Context.Request.Path.StartsWithSegments("/Products") ? "page" : null)">
+            <span class="jack" aria-hidden="true">*</span>@Lang.T("All parts", "كل القطع")
+        </a>
+        @foreach (var c in Model)
+        {
+            var on = c.Slug == active;
+            <a href="/Products?category=@c.Slug" class="@(on ? "active" : "")" aria-current="@(on ? "page" : null)">
+                <span class="jack" aria-hidden="true">@c.Designator</span>@(Lang.IsAr ? c.NameAr : c.NameEn)
+            </a>
+        }
+    </div>
+</nav>

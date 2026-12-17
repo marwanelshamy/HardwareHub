@@ -25,6 +25,18 @@ if (setupProblems.Any(SetupCheck.IsBlocking))
 }
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
+
+// Pages carry inline part drawings (100+ KB of SVG); compressed they are a tenth of that
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProvider>();
+    options.Providers.Add<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProvider>();
+    options.MimeTypes = Microsoft.AspNetCore.ResponseCompression.ResponseCompressionDefaults.MimeTypes.Concat(new[] { "image/svg+xml" });
+});
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.BrotliCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
+builder.Services.Configure<Microsoft.AspNetCore.ResponseCompression.GzipCompressionProviderOptions>(o => o.Level = System.IO.Compression.CompressionLevel.Fastest);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
@@ -66,6 +78,22 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+app.UseResponseCompression();
+
+// Guest carts last only for the browser session. Carts made before this rule had a 30-day
+// cookie: re-issue it once as a session cookie so it also clears when the browser closes.
+app.Use(async (ctx, next) =>
+{
+    var token = ctx.Request.Cookies["cart_token"];
+    if (token != null && !ctx.Request.Cookies.ContainsKey("cart_s"))
+    {
+        var opts = new CookieOptions { HttpOnly = true, Secure = ctx.Request.IsHttps, SameSite = SameSiteMode.Lax };
+        ctx.Response.Cookies.Append("cart_token", token, opts);
+        ctx.Response.Cookies.Append("cart_s", "1", opts);
+    }
+    await next();
+});
 
 app.UseStatusCodePagesWithReExecute("/status/{0}");
 

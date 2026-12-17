@@ -4,69 +4,82 @@
     var total = Model.Items.Sum(i => i.Quantity * (i.Product?.Price ?? 0));
     var count = Model.Items.Sum(i => i.Quantity);
 }
-<div class="wrap page">
-    <div class="page-head"><h1>@Lang.T("Your cart", "سلتك")</h1></div>
+<div class="wrap page cart-page">
+    <div class="cart-head">
+        <h1>@Lang.T("Your cart", "سلتك")</h1>
+        @if (Model.Items.Any())
+        {
+            <p class="muted" data-cart-summary>@Lang.T($"{count} parts", $"{count} قطعة")</p>
+        }
+    </div>
 
     @if (TempData["CartSuccess"] != null) { <div class="flash" role="status">@TempData["CartSuccess"]</div> }
     @if (TempData["CartError"] != null) { <div class="flash error" role="alert">@TempData["CartError"]</div> }
 
-    @if (!Model.Items.Any())
+    <div class="cart-empty" data-cart-empty @(Model.Items.Any() ? "hidden" : "")>
+        <svg viewBox="0 0 120 80" aria-hidden="true">
+            <rect x="8" y="22" width="104" height="50" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M8 34h104" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" />
+            <rect x="48" y="44" width="24" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
+        </svg>
+        <h2>@Lang.T("Your cart is empty", "السلة فاضية")</h2>
+        <p>@Lang.T("Open a drawer in the catalog and add the parts for your next build.", "افتح أي درج في الكتالوج وضيف قطع مشروعك الجاي.")</p>
+        <a class="btn btn-gold" asp-controller="Products" asp-action="Index">@Lang.T("Browse the catalog", "تصفح الكتالوج")</a>
+    </div>
+
+    @if (Model.Items.Any())
     {
-        <div class="empty">
-            <h2>@Lang.T("Your cart is empty", "السلة فاضية")</h2>
-            <p>@Lang.T("Open a drawer in the catalog and add the parts for your next build.", "افتح أي درج في الكتالوج وضيف قطع مشروعك الجاي.")</p>
-            <a class="btn btn-gold" asp-controller="Products" asp-action="Index">@Lang.T("Browse the catalog", "تصفح الكتالوج")</a>
-        </div>
-    }
-    else
-    {
-        <div class="cart-layout">
-            <table class="bom">
-                <caption>@Lang.T($"Bill of materials: {count} items", $"قائمة القطع: {count} قطعة")</caption>
-                <thead>
-                    <tr>
-                        <th class="thumb"><span class="sr-only">@Lang.T("Picture", "صورة")</span></th>
-                        <th>@Lang.T("Part", "القطعة")</th>
-                        <th>@Lang.T("Qty", "الكمية")</th>
-                        <th class="num">@Lang.T("Subtotal", "الإجمالي")</th>
-                    </tr>
-                </thead>
-                <tbody>
+        <div class="cart-layout" data-cart>
+            <section class="tray" aria-label="@Lang.T("Parts in your cart", "القطع في سلتك")">
+                <ul class="tray-list">
                     @foreach (var item in Model.Items)
                     {
                         var p = item.Product!;
-                        <tr data-cart-row>
-                            <td class="thumb">@ComponentArt.Render(p)</td>
-                            <td class="name">
+                        <li class="tray-item" data-cart-item data-product="@item.ProductId">
+                            <a class="tray-art" href="/p/@p.Slug" tabindex="-1" aria-hidden="true">@ComponentArt.Render(p)</a>
+                            <div class="tray-info">
                                 <span class="ref">@p.Designator()</span>
-                                <a href="/p/@p.Slug">@p.Name()</a>
-                                <div class="muted" style="font-size:.88rem">@Lang.Money(p.Price)</div>
-                            </td>
-                            <td>
-                                <form asp-action="Update" method="post">
-                                    <input type="hidden" name="productId" value="@item.ProductId" />
-                                    <label class="sr-only" for="q-@item.ProductId">@Lang.T("Quantity", "الكمية")</label>
-                                    <input id="q-@item.ProductId" type="number" name="quantity" value="@item.Quantity" min="0" max="@p.StockQuantity" />
-                                    <button type="submit" class="btn btn-line btn-small">@Lang.T("Update", "تحديث")</button>
-                                </form>
-                                <form asp-action="Remove" method="post">
-                                    <input type="hidden" name="productId" value="@item.ProductId" />
-                                    <button type="submit" class="linkbtn">@Lang.T("Remove", "إزالة")</button>
-                                </form>
-                            </td>
-                            <td class="num">@Lang.Money(item.Quantity * p.Price)</td>
-                        </tr>
+                                <a class="tray-name" href="/p/@p.Slug">@p.Name()</a>
+                                <span class="tray-unit">@Lang.Money(p.Price) <span class="muted">@Lang.T("each", "للقطعة")</span></span>
+                                @if (p.StockQuantity <= 10)
+                                {
+                                    <span class="tray-stock">@Lang.T($"Only {p.StockQuantity} left", $"باقي {p.StockQuantity} بس")</span>
+                                }
+                            </div>
+                            <form class="tray-qty" asp-action="Update" method="post" data-cart-update>
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <div class="stepper">
+                                    <button type="button" data-step="-1" aria-label="@Lang.T("One less", "قلّل واحد")">−</button>
+                                    <label class="sr-only" for="q-@item.ProductId">@Lang.T($"Quantity of {p.Name()}", $"كمية {p.Name()}")</label>
+                                    <input id="q-@item.ProductId" type="number" name="quantity" value="@item.Quantity" min="0" max="@p.StockQuantity" inputmode="numeric" />
+                                    <button type="button" data-step="1" aria-label="@Lang.T("One more", "زوّد واحد")">+</button>
+                                </div>
+                                <button type="submit" class="btn btn-line btn-small nojs-only">@Lang.T("Update", "تحديث")</button>
+                            </form>
+                            <span class="tray-line" data-line-total>@Lang.Money(item.Quantity * p.Price)</span>
+                            <form class="tray-remove" asp-action="Remove" method="post" data-cart-remove>
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <button type="submit" class="icon-btn" aria-label="@Lang.T($"Remove {p.Name()}", $"شيل {p.Name()}")" title="@Lang.T("Remove", "شيل")">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></svg>
+                                </button>
+                            </form>
+                        </li>
                     }
-                </tbody>
-            </table>
+                </ul>
+                <a class="tray-more" asp-controller="Products" asp-action="Index">@Lang.T("+ Add more parts", "+ ضيف قطع تانية")</a>
+            </section>
 
             <aside class="summary" aria-label="@Lang.T("Order summary", "ملخص الطلب")">
-                <div class="line"><span>@Lang.T("Parts", "القطع")</span><span class="mono">@count</span></div>
+                <h2>@Lang.T("Summary", "الملخص")</h2>
+                <div class="line"><span>@Lang.T("Parts", "القطع")</span><span class="mono" data-cart-parts>@count</span></div>
                 <div class="line"><span>@Lang.T("Delivery", "التوصيل")</span><span>@Lang.T("Confirmed by phone", "بيتأكد بالتليفون")</span></div>
                 <div class="line total"><span>@Lang.T("Total", "الإجمالي")</span><span data-cart-total>@Lang.Money(total)</span></div>
-                <a class="btn btn-gold" asp-controller="Checkout" asp-action="Index">@Lang.T("Check out", "إتمام الطلب")</a>
-                <a class="btn btn-line" asp-controller="Products" asp-action="Index">@Lang.T("Keep shopping", "كمّل تسوق")</a>
-                <p class="note">@Lang.T("You pay cash on delivery.", "الدفع كاش عند الاستلام.")</p>
+                <a class="btn btn-gold btn-block" asp-controller="Checkout" asp-action="Index">@Lang.T("Check out", "إتمام الطلب")</a>
+                <ul class="assure">
+                    <li>@Lang.T("Pay cash when the parts arrive", "ادفع كاش لما القطع توصل")</li>
+                    <li>@Lang.T("We call to confirm before shipping", "هنكلمك نأكد قبل الشحن")</li>
+                    <li>@Lang.T("Track every step with your order number", "تابع كل خطوة برقم طلبك")</li>
+                </ul>
             </aside>
         </div>
     }

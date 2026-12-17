@@ -20,7 +20,7 @@ namespace HardwareHub.Data.Services
             return await _context.Carts
                 .Include(c => c.Items)
                     .ThenInclude(i => i.Product)
-                        .ThenInclude(p => p!.Images)
+                        .ThenInclude(p => p!.Category)
                 .FirstOrDefaultAsync(c => userId != null
                     ? c.UserId == userId
                     : c.GuestToken == guestToken);

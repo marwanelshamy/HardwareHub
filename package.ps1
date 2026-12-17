@@ -9,7 +9,7 @@ $zip = Join-Path $root 'HardwareHub-upload.zip'
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 if (Test-Path $zip) { Remove-Item $zip -Force }
 
-dotnet publish (Join-Path $root 'HardwareHub\HardwareHub.csproj') -c Release -o $out
+dotnet publish (Join-Path $root 'HardwareHub\HardwareHub.csproj') -c Release -r win-x64 --self-contained false -p:PublishReadyToRun=true -o $out
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
 # Local-only settings never go to the server; the template does, to copy on the server

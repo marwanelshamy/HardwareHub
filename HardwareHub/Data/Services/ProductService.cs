@@ -41,7 +41,6 @@ namespace HardwareHub.Data.Services
                 .OrderBy(c => c.SortOrder).ThenBy(c => c.NameEn).ToListAsync();
 
             var query = _context.Products.AsNoTracking()
-                .Include(p => p.Category).Include(p => p.Brand)
                 .Where(p => p.IsActive);
 
             Category? category = null;
@@ -79,7 +78,8 @@ namespace HardwareHub.Data.Services
             };
 
             var total = await query.CountAsync();
-            var items = await query.Skip((q.Page - 1) * q.PageSize).Take(q.PageSize).ToListAsync();
+            var pageIds = await query.Select(p => p.Id).Skip((q.Page - 1) * q.PageSize).Take(q.PageSize).ToListAsync();
+            var items = await LoadInOrderAsync(pageIds);
 
             return new CatalogPage
             {
@@ -96,18 +96,31 @@ namespace HardwareHub.Data.Services
 
         public async Task<List<Product>> GetFeaturedAsync(int count)
         {
-            return await _context.Products.AsNoTracking()
-                .Include(p => p.Category).Include(p => p.Brand)
+            var ids = await _context.Products
                 .Where(p => p.IsActive && p.IsFeatured)
-                .OrderBy(p => p.Id).Take(count).ToListAsync();
+                .OrderBy(p => p.Id).Select(p => p.Id).Take(count).ToListAsync();
+            return await LoadInOrderAsync(ids);
         }
 
         public async Task<List<Product>> GetRelatedAsync(Product product, int count)
         {
-            return await _context.Products.AsNoTracking()
-                .Include(p => p.Category).Include(p => p.Brand)
+            var ids = await _context.Products
                 .Where(p => p.IsActive && p.CategoryId == product.CategoryId && p.Id != product.Id)
-                .OrderByDescending(p => p.IsFeatured).ThenBy(p => p.Id).Take(count).ToListAsync();
+                .OrderByDescending(p => p.IsFeatured).ThenBy(p => p.Id).Select(p => p.Id).Take(count).ToListAsync();
+            return await LoadInOrderAsync(ids);
+        }
+
+        // Sorting whole rows (long description and spec text included) makes SQL Server reserve
+        // memory for every row it sorts. So the sort and paging run on ids only, and just the
+        // chosen rows are loaded, by key, then put back in the sorted order.
+        private async Task<List<Product>> LoadInOrderAsync(List<int> ids)
+        {
+            if (ids.Count == 0) return new List<Product>();
+            var rows = await _context.Products.AsNoTracking()
+                .Include(p => p.Category).Include(p => p.Brand)
+                .Where(p => ids.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id);
+            return ids.Where(rows.ContainsKey).Select(id => rows[id]).ToList();
         }
 
         // Top-level categories with how many active parts they hold (children included)
