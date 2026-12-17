@@ -155,6 +155,15 @@
     if (searchInput) { e.preventDefault(); searchInput.focus(); searchInput.select(); }
   });
 
+  // ---------- home: the delivery scooter drives in once ----------
+  const driveIn = document.querySelectorAll("[data-drive-in]");
+  if (driveIn.length && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("go"); io.unobserve(e.target); }
+    }), { threshold: 0.45 });
+    driveIn.forEach((el) => io.observe(el));
+  } else driveIn.forEach((el) => el.classList.add("go"));
+
   // ---------- sign in / register: the board powers up as the form fills ----------
   const authStage = document.querySelector("[data-auth]");
   if (authStage) {
@@ -170,6 +179,9 @@
       email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v),
       required: (v) => v.length > 0,
       name: (v) => v.trim().length >= 2,
+      address: (v) => v.trim().length >= 5,
+      // Egyptian mobiles: 01x + 8 digits, with or without +20, Arabic digits allowed
+      phone: (v) => /^(?:\+?20|0020)?0?1[0125]\d{8}$/.test(v.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\s\-()]/g, "")),
       newpass: (v) => rules(v).every(Boolean),
       confirm: (v) => v.length > 0 && pw && v === pw.value
     };
@@ -199,6 +211,12 @@
     }
 
     form.addEventListener("input", (e) => {
+      // Arabic digits in a phone number: store them as 0-9 so the number reads (and is saved) in order
+      if (e.target.dataset.check === "phone" && /[٠-٩۰-۹]/.test(e.target.value)) {
+        const pos = e.target.selectionStart;
+        e.target.value = e.target.value.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+        e.target.setSelectionRange(pos, pos);
+      }
       if (e.target === pw) {
         const level = rules(pw.value).filter(Boolean).length;
         const meter = form.querySelector("[data-pw-meter]"), text = form.querySelector("[data-pw-text]");

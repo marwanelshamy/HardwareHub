@@ -8,6 +8,7 @@ namespace HardwareHub.Data.Services
         public int? BrandId { get; set; }
         public string? Q { get; set; }
         public bool InStock { get; set; }
+        public bool Deals { get; set; }
         public string Sort { get; set; } = "featured"; // featured | price-asc | price-desc | newest | name
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 24;
@@ -32,6 +33,7 @@ namespace HardwareHub.Data.Services
         Task<Product?> GetByIdAsync(int id);
         Task<Product?> GetBySlugAsync(string slug);
         Task<CatalogPage> SearchAsync(CatalogQuery query);
+        Task<List<Product>> GetDealsAsync(int count);
         Task<List<Product>> GetFeaturedAsync(int count);
         Task<List<Product>> GetRelatedAsync(Product product, int count);
         Task<List<(Category Category, int Count)>> GetTopCategoriesAsync();

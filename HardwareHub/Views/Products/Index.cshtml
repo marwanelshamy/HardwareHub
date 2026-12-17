@@ -1,12 +1,12 @@
 @model CatalogPage
 @{
     var q = Model.Query;
-    var title = Model.Category?.Name() ?? (string.IsNullOrWhiteSpace(q.Q) ? Lang.T("All parts", "كل القطع") : Lang.T($"Results for “{q.Q}”", $"نتائج “{q.Q}”"));
+    var title = Model.Category?.Name() ?? (string.IsNullOrWhiteSpace(q.Q) ? (q.Deals ? Lang.T("Parts on offer", "قطع عليها عرض") : Lang.T("All parts", "كل القطع")) : Lang.T($"Results for “{q.Q}”", $"نتائج “{q.Q}”"));
     ViewData["Title"] = title;
     var tops = Model.Categories.Where(c => c.ParentCategoryId == null).ToList();
     var activeParentId = Model.Category?.ParentCategoryId ?? Model.Category?.Id;
 
-    string Link(string? category = null, int? brandId = null, bool? inStock = null, string? sort = null, int page = 1, bool keepCategory = true, bool keepBrand = true, bool keepQ = true)
+    string Link(string? category = null, int? brandId = null, bool? inStock = null, bool? deals = null, string? sort = null, int page = 1, bool keepCategory = true, bool keepBrand = true, bool keepQ = true)
     {
         var args = new Dictionary<string, string?>
         {
@@ -14,6 +14,7 @@
             ["brandId"] = (brandId ?? (keepBrand ? q.BrandId : null))?.ToString(),
             ["q"] = keepQ ? q.Q : null,
             ["inStock"] = (inStock ?? q.InStock) ? "true" : null,
+            ["deals"] = (deals ?? q.Deals) ? "true" : null,
             ["sort"] = (sort ?? q.Sort) == "featured" ? null : (sort ?? q.Sort),
             ["page"] = page > 1 ? page.ToString() : null
         };
@@ -59,6 +60,7 @@
                 </select>
             </div>
             <label class="check"><input type="checkbox" name="inStock" value="true" checked="@q.InStock" data-autosubmit /> @Lang.T("Only parts in stock", "المتوفر فقط")</label>
+            <label class="check"><input type="checkbox" name="deals" value="true" checked="@q.Deals" data-autosubmit /> @Lang.T("Only parts on offer", "العروض بس")</label>
             <noscript><button class="btn btn-small" type="submit">@Lang.T("Apply", "تطبيق")</button></noscript>
         </form>
     </aside>
@@ -74,6 +76,7 @@
                 <input type="hidden" name="q" value="@q.Q" />
                 <input type="hidden" name="brandId" value="@q.BrandId" />
                 @if (q.InStock) { <input type="hidden" name="inStock" value="true" /> }
+                @if (q.Deals) { <input type="hidden" name="deals" value="true" /> }
                 <button type="button" class="btn btn-line btn-small filter-toggle" data-filter-toggle aria-controls="filters" aria-expanded="false">@Lang.T("Filters", "الفلاتر")</button>
                 <label for="sort" class="sr-only">@Lang.T("Sort", "ترتيب")</label>
                 <select id="sort" name="sort" data-autosubmit>
@@ -86,11 +89,12 @@
             </form>
         </div>
 
-        @if (!string.IsNullOrWhiteSpace(q.Q) || q.BrandId.HasValue || q.InStock)
+        @if (!string.IsNullOrWhiteSpace(q.Q) || q.BrandId.HasValue || q.InStock || q.Deals)
         {
             <div class="chips">
                 @if (!string.IsNullOrWhiteSpace(q.Q)) { <a class="chip" href="@Link(keepQ: false)">“@q.Q” <span aria-label="@Lang.T("Remove", "إزالة")">×</span></a> }
                 @if (q.BrandId.HasValue) { <a class="chip" href="@Link(keepBrand: false)">@Model.Brands.FirstOrDefault(b => b.Id == q.BrandId)?.Name <span aria-label="@Lang.T("Remove", "إزالة")">×</span></a> }
+                @if (q.Deals) { <a class="chip" href="@Link(deals: false)">@Lang.T("On offer", "عروض") <span aria-label="@Lang.T("Remove", "إزالة")">×</span></a> }
                 @if (q.InStock) { <a class="chip" href="@Link(inStock: false)">@Lang.T("In stock", "متوفر") <span aria-label="@Lang.T("Remove", "إزالة")">×</span></a> }
             </div>
         }

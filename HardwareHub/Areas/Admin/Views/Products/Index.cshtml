@@ -8,7 +8,7 @@
     <partial name="_Flash" />
     <p class="muted">@Model.Count parts shown. Changes save per row.</p>
     <table class="bom admin-table">
-        <thead><tr><th>Part</th><th>Price (EGP)</th><th>Stock</th><th>Active</th><th>Featured</th><th></th></tr></thead>
+        <thead><tr><th>Part</th><th>Price (EGP)</th><th>Was (EGP)</th><th>Stock</th><th>Active</th><th>Featured</th><th></th></tr></thead>
         <tbody>
             @foreach (var p in Model)
             {
@@ -16,6 +16,7 @@
                 <tr>
                     <td><span class="mono muted" style="font-size:.8rem">@p.Category?.Designator@p.Id</span> <a href="/p/@p.Slug">@p.NameEn</a><div class="muted mono" style="font-size:.75rem">@p.Sku</div></td>
                     <td><input form="@formId" type="number" name="price" step="0.01" min="0" value="@p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)" aria-label="Price of @p.NameEn" /></td>
+                    <td><input form="@formId" type="number" name="oldPrice" step="0.01" min="0" value="@(p.OldPrice?.ToString(System.Globalization.CultureInfo.InvariantCulture))" placeholder="No discount" aria-label="Old price of @p.NameEn" />@if (p.OnSale()) { <div class="mono" style="font-size:.75rem;color:var(--led)">-@p.DiscountPercent()%</div> }</td>
                     <td><input form="@formId" type="number" name="stock" min="0" value="@p.StockQuantity" aria-label="Stock of @p.NameEn" /></td>
                     <td><input form="@formId" type="checkbox" name="isActive" value="true" checked="@p.IsActive" aria-label="Active" /></td>
                     <td><input form="@formId" type="checkbox" name="isFeatured" value="true" checked="@p.IsFeatured" aria-label="Featured" /></td>

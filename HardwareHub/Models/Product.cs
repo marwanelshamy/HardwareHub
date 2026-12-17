@@ -24,6 +24,10 @@ namespace HardwareHub.Models
         [Range(0, 1000000)]
         public decimal Price { get; set; }
 
+        // The price before a discount ("was"). Null or not above Price means no discount.
+        [Range(0, 1000000)]
+        public decimal? OldPrice { get; set; }
+
         [Range(0, int.MaxValue)]
         public int StockQuantity { get; set; }
 

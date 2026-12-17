@@ -63,6 +63,12 @@ namespace HardwareHub.Helpers
         public static string Designator(this Product p) =>
             (p.Category?.Designator ?? "U") + p.Id;
 
+        // A discount only counts when the old price is above today's price
+        public static bool OnSale(this Product p) => p.OldPrice is decimal o && o > p.Price;
+
+        public static int DiscountPercent(this Product p) =>
+            p.OnSale() ? (int)Math.Round((1 - p.Price / p.OldPrice!.Value) * 100) : 0;
+
         // The specs shown on a product card: up to three short values
         public static IEnumerable<string> KeySpecs(this Product p) =>
             p.Specs().Where(kv => !kv.Key.StartsWith('_')).Select(kv => kv.Value).Take(3);

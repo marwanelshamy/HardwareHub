@@ -68,6 +68,9 @@ namespace HardwareHub.Data.Services
             if (q.InStock)
                 query = query.Where(p => p.StockQuantity > 0);
 
+            if (q.Deals)
+                query = query.Where(p => p.OldPrice != null && p.OldPrice > p.Price);
+
             query = q.Sort switch
             {
                 "price-asc" => query.OrderBy(p => p.Price),
@@ -99,6 +102,17 @@ namespace HardwareHub.Data.Services
             var ids = await _context.Products
                 .Where(p => p.IsActive && p.IsFeatured)
                 .OrderBy(p => p.Id).Select(p => p.Id).Take(count).ToListAsync();
+            return await LoadInOrderAsync(ids);
+        }
+
+        // Biggest discount first, parts in stock before the rest
+        public async Task<List<Product>> GetDealsAsync(int count)
+        {
+            var ids = await _context.Products
+                .Where(p => p.IsActive && p.OldPrice != null && p.OldPrice > p.Price)
+                .OrderByDescending(p => p.StockQuantity > 0)
+                .ThenByDescending(p => (p.OldPrice!.Value - p.Price) / p.OldPrice!.Value)
+                .Select(p => p.Id).Take(count).ToListAsync();
             return await LoadInOrderAsync(ids);
         }
 

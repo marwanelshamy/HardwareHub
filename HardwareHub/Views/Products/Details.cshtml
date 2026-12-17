@@ -40,7 +40,17 @@
 
             <div class="buy-box">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
-                    <span class="price" data-price>@Lang.Money(Model.Price)</span>
+                    @if (Model.OnSale())
+                    {
+                        <span class="price-stack big">
+                            <span class="price now" data-price>@Lang.Money(Model.Price)</span>
+                            <span><s class="was">@Lang.Money(Model.OldPrice!.Value)</s> <span class="save-chip">@Lang.T($"Save {Lang.Money(Model.OldPrice!.Value - Model.Price)}", $"وفّر {Lang.Money(Model.OldPrice!.Value - Model.Price)}") · -@Model.DiscountPercent()%</span></span>
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="price" data-price>@Lang.Money(Model.Price)</span>
+                    }
                     <span class="stock-led @(inStock ? (low ? "low" : "") : "out")" style="position:static">
                         @(inStock ? (low ? Lang.T($"Only {Model.StockQuantity} left", $"باقي {Model.StockQuantity} بس") : Lang.T($"{Model.StockQuantity} in stock", $"{Model.StockQuantity} متوفر")) : Lang.T("Out of stock", "نفذت الكمية"))
                     </span>

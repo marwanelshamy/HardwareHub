@@ -56,6 +56,9 @@ namespace HardwareHub.Data
             modelBuilder.Entity<Product>()
                 .Property(p => p.Price)
                 .HasPrecision(18, 2);
+            modelBuilder.Entity<Product>()
+                .Property(p => p.OldPrice)
+                .HasPrecision(18, 2);
 
             // Unique values
             modelBuilder.Entity<Category>().HasIndex(c => c.Slug).IsUnique();

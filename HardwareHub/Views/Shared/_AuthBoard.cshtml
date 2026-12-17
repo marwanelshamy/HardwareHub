@@ -3,11 +3,16 @@
 @{
     // Board geometry (viewBox 420 x 560): connectors on the left, U1 in the middle, edge fingers at the bottom
     var n = Model.Nodes.Count;
-    var top = 150.0;
-    var gap = n <= 2 ? 110.0 : 72.0;
+    var top = n >= 5 ? 140.0 : 150.0;
+    var gap = n <= 2 ? 110.0 : n >= 5 ? 64.0 : 72.0;
     var chipX = 236.0; var chipY = 196.0; var chipW = 128.0; var chipH = 168.0;
     string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
-    var ready = Lang.T("READY", "جاهز"); var wait = Lang.T("WAITING", "مستني"); var boot = Lang.T("BOOTING", "بيشتغل"); var fault = Lang.T("FAULT", "عطل");
+    var order = Model.Kind == "checkout";
+    var ready = order ? Lang.T("READY TO SHIP", "جاهز للشحن") : Lang.T("READY", "جاهز");
+    var wait = Lang.T("WAITING", "مستني");
+    var boot = order ? Lang.T("SENDING", "بيتبعت") : Lang.T("BOOTING", "بيشتغل");
+    var fault = Lang.T("FAULT", "عطل");
+    var code = Model.Kind switch { "login" => "HH-AUTH-01", "register" => "HH-AUTH-02", _ => "HH-ORDER-01" };
 }
 <div class="board-tilt" data-board-tilt>
 <svg class="auth-board @(Model.Fault ? "fault" : "")" viewBox="0 0 420 560" role="img" aria-label="@Lang.T("A circuit board that powers up as you fill in the form", "بوردة بتشتغل وانت بتملا البيانات")" data-auth-board
@@ -35,7 +40,7 @@
     }
 
     <text class="silk silk-title" x="56" y="46">HardwareHub</text>
-    <text class="silk silk-small" x="56" y="64">@(Model.Kind == "login" ? "HH-AUTH-01" : "HH-AUTH-02") REV 2026.12</text>
+    <text class="silk silk-small" x="56" y="64">@code REV 2026.12</text>
 
     @* power LED *@
     <g class="pwr" transform="translate(352 54)">
@@ -78,6 +83,7 @@
         <text class="chip-ref" x="@F(chipX + chipW - 12)" y="@F(chipY + 20)" text-anchor="end">U1</text>
         <text class="chip-logo" x="@F(chipX + chipW / 2)" y="@F(chipY + chipH / 2 + 4)" text-anchor="middle">HH</text>
         <text class="chip-status" x="@F(chipX + chipW / 2)" y="@F(chipY + chipH / 2 + 30)" text-anchor="middle" data-chip-status>@(Model.Fault ? fault : wait)</text>
+        <text class="chip-note" x="@F(chipX + chipW / 2)" y="@F(chipY + 40)" text-anchor="middle">@Model.ChipNote</text>
         <rect class="chip-scan" x="@F(chipX + 6)" y="@F(chipY + chipH - 20)" width="@F(chipW - 12)" height="4" rx="2" />
     </g>
 

@@ -10,6 +10,10 @@
         @ComponentArt.Render(Model)
         <span class="ref-tag" title="@Lang.T("Reference designator", "الرمز المرجعي")">@Model.Designator()</span>
         <span class="stock-led @stockClass">@stockText</span>
+        @if (Model.OnSale())
+        {
+            <span class="sale-tag" aria-hidden="true"><b>-@Model.DiscountPercent()%</b></span>
+        }
     </div>
     <div class="part-body">
         <span class="part-brand">@Model.Brand?.Name</span>
@@ -21,7 +25,18 @@
             }
         </ul>
         <div class="part-foot">
-            <span class="price">@Lang.Money(Model.Price)</span>
+            @if (Model.OnSale())
+            {
+                <span class="price-stack">
+                    <s class="was">@Lang.Money(Model.OldPrice!.Value)</s>
+                    <span class="price now">@Lang.Money(Model.Price)</span>
+                    <span class="sr-only">@Lang.T($"{Model.DiscountPercent()}% off", $"خصم {Model.DiscountPercent()}%")</span>
+                </span>
+            }
+            else
+            {
+                <span class="price">@Lang.Money(Model.Price)</span>
+            }
             @if (Model.StockQuantity > 0)
             {
                 <form method="post" asp-area="" asp-controller="Cart" asp-action="Add" data-add-to-cart>

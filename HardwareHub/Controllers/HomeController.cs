@@ -9,6 +9,7 @@ namespace HardwareHub.Controllers
     {
         public List<(Category Category, int Count)> Families { get; set; } = new();
         public List<Product> Featured { get; set; } = new();
+        public List<Product> Deals { get; set; } = new();
         public int TotalParts { get; set; }
     }
 
@@ -24,6 +25,7 @@ namespace HardwareHub.Controllers
             {
                 Families = families,
                 Featured = await _products.GetFeaturedAsync(12),
+                Deals = await _products.GetDealsAsync(8),
                 TotalParts = families.Sum(f => f.Count)
             });
         }

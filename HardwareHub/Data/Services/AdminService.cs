@@ -29,7 +29,7 @@ namespace HardwareHub.Data.Services
         Task<Order?> GetOrderAsync(int id);
         Task<StatusChangeResult> ChangeStatusAsync(int orderId, OrderStatus newStatus, string? courier, string? trackingNumber, string? note, string trackUrl);
         Task<List<Product>> GetProductsAsync(string? q);
-        Task<bool> UpdateProductAsync(int id, decimal price, int stock, bool isActive, bool isFeatured);
+        Task<bool> UpdateProductAsync(int id, decimal price, decimal? oldPrice, int stock, bool isActive, bool isFeatured);
     }
 
     public class AdminService : IAdminService
@@ -159,12 +159,15 @@ namespace HardwareHub.Data.Services
             return await query.OrderBy(p => p.Category!.NameEn).ThenBy(p => p.NameEn).Take(500).ToListAsync();
         }
 
-        public async Task<bool> UpdateProductAsync(int id, decimal price, int stock, bool isActive, bool isFeatured)
+        public async Task<bool> UpdateProductAsync(int id, decimal price, decimal? oldPrice, int stock, bool isActive, bool isFeatured)
         {
             if (price < 0 || stock < 0) return false;
+            if (oldPrice is 0) oldPrice = null;
+            if (oldPrice != null && oldPrice <= price) return false;
             var p = await _context.Products.FindAsync(id);
             if (p == null) return false;
             p.Price = price;
+            p.OldPrice = oldPrice;
             p.StockQuantity = stock;
             p.IsActive = isActive;
             p.IsFeatured = isFeatured;

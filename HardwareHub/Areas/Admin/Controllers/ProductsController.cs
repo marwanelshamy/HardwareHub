@@ -17,10 +17,10 @@ namespace HardwareHub.Areas.Admin.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Update(int id, decimal price, int stock, bool isActive, bool isFeatured, string? q)
+        public async Task<IActionResult> Update(int id, decimal price, decimal? oldPrice, int stock, bool isActive, bool isFeatured, string? q)
         {
-            var ok = await _admin.UpdateProductAsync(id, price, stock, isActive, isFeatured);
-            TempData[ok ? "AdminSuccess" : "AdminError"] = ok ? "Product saved." : "Price and stock must be zero or more.";
+            var ok = await _admin.UpdateProductAsync(id, price, oldPrice, stock, isActive, isFeatured);
+            TempData[ok ? "AdminSuccess" : "AdminError"] = ok ? "Product saved." : "Price and stock must be zero or more, and the old price must be above the price (or empty for no discount).";
             return RedirectToAction(nameof(Index), new { q });
         }
     }

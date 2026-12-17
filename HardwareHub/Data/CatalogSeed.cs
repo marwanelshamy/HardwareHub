@@ -530,6 +530,23 @@ namespace HardwareHub.Data
             yield return new("diodes", "DB107 Bridge Rectifier 1A (5 pcs)", "قنطرة توحيد DB107 (5 قطع)", "Generic", 25, "Type=Bridge;Rating=1000V 1A;Package=DIP-4;_label=DB107");
         }
 
+        // Opening offers: the "was" price for a few popular parts (the price itself stays as listed)
+        public static readonly Dictionary<string, decimal> LaunchDeals = new()
+        {
+            ["arduino-starter-kit-uno-200-parts"] = 1750m,
+            ["arduino-uno-r3"] = 780m,
+            ["esp32-devkit-v1"] = 420m,
+            ["raspberry-pi-pico"] = 330m,
+            ["4wd-smart-robot-car-chassis-kit"] = 850m,
+            ["sg90-micro-servo-9g"] = 70m,
+            ["hc-sr04-ultrasonic-sensor"] = 75m,
+            ["oled-0-96in-128x64-i2c-white"] = 190m,
+            ["uni-t-ut33d-multimeter"] = 890m,
+            ["pinecil-v2-smart-soldering-iron"] = 1750m,
+            ["breadboard-830-points"] = 95m,
+            ["dht22-temperature-humidity"] = 230m,
+        };
+
         public static async Task SeedAsync(AppDbContext db)
         {
             // 1. Categories (parents first, matched by slug)
@@ -588,6 +605,7 @@ namespace HardwareHub.Data
                     DescriptionEn = item.Desc ?? $"{item.En}. {cat.BlurbEn}",
                     DescriptionAr = $"{item.Ar}. {cat.BlurbAr}",
                     Price = item.Price,
+                    OldPrice = LaunchDeals.TryGetValue(slug, out var was) ? was : null,
                     // Deterministic stock: about 1 in 25 out of stock, some low
                     StockQuantity = hash % 25 == 0 ? 0 : hash % 7 == 0 ? 3 + (int)(hash % 3) : 15 + (int)(hash % 140),
                     LowStockThreshold = 5,

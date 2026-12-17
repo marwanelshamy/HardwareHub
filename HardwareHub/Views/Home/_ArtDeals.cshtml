@@ -1,0 +1,99 @@
+@using System.Globalization
+@{
+    // A shop pegboard with parts hanging in bags, and a sale sticker tied to the board in the middle
+    string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+    var star = string.Join(" ", Enumerable.Range(0, 32).Select(k =>
+    {
+        var a = Math.PI * 2 * k / 32 - Math.PI / 2;
+        var r = k % 2 == 0 ? 50 : 42;
+        return $"{F(Math.Cos(a) * r)},{F(Math.Sin(a) * r)}";
+    }));
+}
+<svg class="art-deals" viewBox="0 0 360 330" role="img" aria-label="@Lang.T("Parts hanging on a shop pegboard with a red sale sticker", "قطع متعلقة على لوحة المحل وعليها ستيكر خصم أحمر")">
+    <defs>
+        <pattern id="peg" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="2.2" fill="rgba(20,33,61,.16)" /></pattern>
+        <linearGradient id="bagShine" x1="0" x2="1"><stop offset="0" stop-color="rgba(255,255,255,.75)" /><stop offset=".4" stop-color="rgba(255,255,255,.35)" /><stop offset="1" stop-color="rgba(255,255,255,.6)" /></linearGradient>
+    </defs>
+    <rect x="8" y="8" width="344" height="314" rx="14" fill="#E3E7DB" stroke="#14213D" stroke-width="1.5" />
+    <rect x="8" y="8" width="344" height="314" rx="14" fill="url(#peg)" />
+
+    @* bag 1: resistors *@
+    <g class="bag" style="--d:0s; transform-origin: 72px 46px">
+        <path d="M72 38 v14" stroke="#14213D" stroke-width="3" stroke-linecap="round" fill="none" />
+        <rect x="30" y="52" width="84" height="126" rx="6" fill="url(#bagShine)" stroke="rgba(20,33,61,.35)" />
+        <rect x="30" y="52" width="84" height="20" rx="4" fill="#14213D" />
+        <circle cx="72" cy="61" r="4" fill="#E3E7DB" />
+        <rect x="44" y="80" width="56" height="15" rx="2" fill="#F7F8F3" stroke="rgba(20,33,61,.2)" />
+        <text x="72" y="91" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#1F5F4A">10kΩ</text>
+        @for (var i = 0; i < 4; i++)
+        {
+            var y = 110 + i * 15;
+            <g transform="rotate(-14 72 @y)">
+                <line x1="40" y1="@y" x2="104" y2="@y" stroke="#9AA0AA" stroke-width="1.6" />
+                <rect x="58" y="@(y - 5)" width="28" height="10" rx="5" fill="#E2C597" />
+                <rect x="63" y="@(y - 5)" width="3" height="10" fill="#7A4A1E" /><rect x="69" y="@(y - 5)" width="3" height="10" fill="#14213D" />
+                <rect x="75" y="@(y - 5)" width="3" height="10" fill="#E07A1F" /><rect x="81" y="@(y - 5)" width="2" height="10" fill="#D9A441" />
+            </g>
+        }
+    </g>
+
+    @* bag 2: a board in a blister *@
+    <g class="bag" style="--d:.4s; transform-origin: 182px 36px">
+        <path d="M182 28 v14" stroke="#14213D" stroke-width="3" stroke-linecap="round" fill="none" />
+        <rect x="124" y="42" width="116" height="150" rx="6" fill="url(#bagShine)" stroke="rgba(20,33,61,.35)" />
+        <rect x="124" y="42" width="116" height="22" rx="4" fill="#14213D" />
+        <circle cx="182" cy="52" r="4" fill="#E3E7DB" />
+        <rect x="138" y="82" width="88" height="62" rx="5" fill="#00878F" />
+        <rect x="132" y="90" width="16" height="16" rx="2" fill="#C9CCC4" />
+        <rect x="132" y="116" width="12" height="16" rx="2" fill="#14213D" />
+        @for (var i = 0; i < 10; i++)
+        {
+            <rect x="@(156 + i * 6.6)" y="85" width="4" height="5" fill="#D9A441" />
+            <rect x="@(166 + i * 5.4)" y="136" width="3.4" height="5" fill="#D9A441" />
+        }
+        <rect x="176" y="104" width="34" height="14" rx="1.5" fill="#14213D" />
+        <text x="193" y="131" text-anchor="middle" font-family="Readex Pro, sans-serif" font-size="9" font-weight="700" fill="#F7F7F2">UNO</text>
+        <circle class="art-led" cx="216" cy="96" r="2.6" fill="#2BB673" />
+        <rect x="142" y="154" width="80" height="22" rx="3" fill="#F7F8F3" stroke="rgba(20,33,61,.2)" />
+        <text x="182" y="169" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#14213D">U3 · R3</text>
+    </g>
+
+    @* bag 3: LEDs *@
+    <g class="bag" style="--d:.8s; transform-origin: 288px 50px">
+        <path d="M288 42 v14" stroke="#14213D" stroke-width="3" stroke-linecap="round" fill="none" />
+        <rect x="250" y="56" width="76" height="112" rx="6" fill="url(#bagShine)" stroke="rgba(20,33,61,.35)" />
+        <rect x="250" y="56" width="76" height="20" rx="4" fill="#14213D" />
+        <circle cx="288" cy="65" r="4" fill="#E3E7DB" />
+        @{
+            var leds = new[] { ("#E5383B", 266.0, 104.0), ("#2BB673", 286.0, 96.0), ("#2F6BFF", 306.0, 106.0), ("#F2C230", 276.0, 128.0), ("#E5383B", 298.0, 130.0) };
+        }
+        @foreach (var (c, x, y) in leds)
+        {
+            <g transform="rotate(@((x - 286) / 3) @F(x) @F(y))">
+                <line x1="@F(x - 3)" y1="@F(y + 12)" x2="@F(x - 3)" y2="@F(y + 30)" stroke="#9AA0AA" stroke-width="1.5" />
+                <line x1="@F(x + 3)" y1="@F(y + 12)" x2="@F(x + 3)" y2="@F(y + 26)" stroke="#9AA0AA" stroke-width="1.5" />
+                <path d="M@F(x - 6) @F(y + 12) v-8 a6 6 0 0 1 12 0 v8 z" fill="@c" opacity=".9" />
+                <rect x="@F(x - 7)" y="@F(y + 11)" width="14" height="3" rx="1" fill="@c" />
+                <ellipse cx="@F(x - 2)" cy="@F(y + 1)" rx="1.6" ry="3" fill="rgba(255,255,255,.6)" />
+            </g>
+        }
+    </g>
+
+    @* the counter *@
+    <rect x="8" y="276" width="344" height="46" rx="0" fill="#14213D" />
+    <path d="M8 276 H352" stroke="#D9A441" stroke-width="3" />
+    <rect x="30" y="288" width="64" height="22" rx="3" fill="rgba(255,255,255,.08)" />
+    <rect x="104" y="288" width="64" height="22" rx="3" fill="rgba(255,255,255,.08)" />
+
+    @* sale sticker tied to the middle bag *@
+    <g class="sticker" style="transform-origin: 206px 192px">
+        <path d="M206 192 C 214 205, 236 206, 250 214" stroke="#14213D" stroke-width="1.6" fill="none" />
+        <g transform="translate(258 244) rotate(-12)">
+            <polygon points="@star" fill="#E5383B" />
+            <circle r="36" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="3 4" />
+            <circle cx="0" cy="-40" r="3.5" fill="#E3E7DB" stroke="#14213D" stroke-width="1" />
+            <text y="4" text-anchor="middle" font-family="Readex Pro, sans-serif" font-size="30" font-weight="700" fill="#fff">%</text>
+            <text y="22" text-anchor="middle" font-family="@(Lang.IsAr ? "IBM Plex Sans Arabic" : "Readex Pro"), sans-serif" font-size="11" font-weight="700" fill="#fff">@Lang.T("OFF", "خصم")</text>
+        </g>
+    </g>
+</svg>

@@ -21,6 +21,26 @@
     <span class="board-rev" aria-hidden="true">HH-MAIN REV A</span>
 </section>
 
+@if (Model.Deals.Any())
+{
+    <section class="section deals-section" aria-labelledby="deals-title">
+        <div class="wrap deals">
+            <div class="deals-intro">
+                <partial name="_ArtDeals" />
+                <h2 id="deals-title">@Lang.T("On offer now", "عروض دلوقتي")</h2>
+                <p>@Lang.T("Parts marked down from their usual price. The price you see is the price you pay at the door.", "قطع سعرها نازل عن العادي. السعر اللي قدامك هو اللي هتدفعه للمندوب.")</p>
+                <a class="btn btn-line" href="/Products?deals=true">@Lang.T("See every offer", "شوف كل العروض")</a>
+            </div>
+            <div class="deals-rail" tabindex="0" aria-label="@Lang.T("Parts on offer", "قطع عليها عرض")">
+                @foreach (var p in Model.Deals)
+                {
+                    <partial name="_PartCard" model="p" />
+                }
+            </div>
+        </div>
+    </section>
+}
+
 <section class="section">
     <div class="wrap">
         <div class="section-head">
@@ -79,6 +99,17 @@
             }
         </div>
         <p style="margin-top:1.75rem"><a class="btn btn-line" asp-controller="Products" asp-action="Index">@Lang.T("See all parts", "شوف كل القطع")</a></p>
+    </div>
+</section>
+
+<section class="section delivery-section" aria-labelledby="delivery-title">
+    <div class="wrap delivery">
+        <div class="delivery-art"><partial name="_ArtDelivery" /></div>
+        <div class="delivery-text">
+            <h2 id="delivery-title">@Lang.T("To your door, in any governorate", "لحد باب البيت، في أي محافظة")</h2>
+            <p>@Lang.T("Order online and pay the courier in cash when the box arrives. Every order gets a tracking page, and an email at each step.", "اطلب أونلاين وادفع للمندوب كاش لما البوكس يوصل. كل طلب ليه صفحة تتبع، وإيميل في كل خطوة.")</p>
+            <a class="btn btn-line" asp-controller="Orders" asp-action="Track">@Lang.T("Track an order", "تتبع طلب")</a>
+        </div>
     </div>
 </section>
 
